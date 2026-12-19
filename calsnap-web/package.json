@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit",
     "test:watch": "vitest tests/unit",
     "test:integration": "firebase emulators:exec --only firestore,auth,storage --project demo-calsnap 'vitest run tests/integration'",

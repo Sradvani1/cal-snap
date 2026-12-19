@@ -9,20 +9,21 @@ import { cn } from '@/lib/utils/cn';
 interface FavoritesSearchBarProps {
   value: string;
   onChange: (value: string) => void;
+  id?: string;
 }
 
-export function FavoritesSearchBar({ value, onChange }: FavoritesSearchBarProps) {
+export function FavoritesSearchBar({ value, onChange, id = 'favorites-search' }: FavoritesSearchBarProps) {
   return (
     <div className="relative">
       <Search
         aria-hidden
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cs-muted"
       />
-      <label htmlFor="favorites-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {copy('mealLog.favorites.searchLabel')}
       </label>
       <input
-        id="favorites-search"
+        id={id}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
