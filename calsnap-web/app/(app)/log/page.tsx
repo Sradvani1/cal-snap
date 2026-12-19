@@ -427,9 +427,7 @@ function LogPageContent() {
           skipAutoSave={sheetData.context === 'favorites'}
           onLog={handleSheetLog}
           logLabel={
-            sheetData.context === 'history'
-              ? copy('mealLog.sheet.logForToday')
-              : sheetData.targetDate
+            sheetData.targetDate
               ? copy('mealLog.sheet.logToDate', {
                   date: sheetData.targetDate.toLocaleDateString('en-US', {
                     weekday: 'short',

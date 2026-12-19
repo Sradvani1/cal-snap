@@ -43,7 +43,6 @@ export const mealLogCopy = {
   'mealLog.sheet.error.logFailed': 'Could not save this meal. Try again.',
   'mealLog.sheet.error.invalidLogDate': 'Choose a date within the next three days to log this meal.',
   'mealLog.sheet.logToDate': 'Log to {{date}}',
-  'mealLog.sheet.logForToday': 'Log for today',
   'mealLog.favorites.errorSave': 'Failed to save favorite. Try again.',
   'mealLog.favorites.searchLabel': 'Search favorites',
   'mealLog.favorites.searchPlaceholder': 'Search by name or food',

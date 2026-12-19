@@ -376,7 +376,7 @@ function ActionButton({
   href?: string;
 }) {
   const base = cn(
-    'flex-1 min-h-10 rounded-lg px-1 py-2 text-[13px] font-medium transition-colors text-center border border-cs-border bg-cs-surface text-cs-foreground hover:bg-cs-muted/10 disabled:opacity-50',
+    'flex-1 inline-flex min-h-10 items-center justify-center rounded-lg px-1 py-2 text-[13px] font-medium transition-colors text-center border border-cs-border bg-cs-surface text-cs-foreground hover:bg-cs-muted/10 disabled:opacity-50',
     className,
   );
 
