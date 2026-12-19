@@ -11,6 +11,7 @@ import { FavoriteMealPickerSheet } from '@/components/favorites/FavoriteMealPick
 import { AddMealSheet } from '@/components/meal-log/AddMealSheet';
 import { DailySummaryBar } from '@/components/meal-log/DailySummaryBar';
 import { DateNavBar } from '@/components/meal-log/DateNavBar';
+import { HistorySearchResults } from '@/components/meal-log/HistorySearchResults';
 import { MealListSection } from '@/components/meal-log/MealListSection';
 import { MealQuickLookSheet } from '@/components/meal-log/MealQuickLookSheet';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -18,6 +19,7 @@ import { copy } from '@/lib/copy';
 import { aggregateTodaysMeals } from '@/lib/dashboard/aggregate-meals';
 import { localDayKey } from '@/lib/dashboard/date-window';
 import { isLoggableDate, localNoon, parseLogDateParam } from '@/lib/meal-log/log-date';
+import { filterMeals } from '@/lib/meal-log/filter-meals';
 import { formFieldFocusRingClassName } from '@/lib/design/form-field';
 import { layout } from '@/lib/design/layout';
 import type { FoodItem } from '@/lib/models/food-item';
@@ -28,6 +30,7 @@ import { filterFavoriteMeals } from '@/lib/favorites/filter-favorites';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
+import { useMealHistory } from '@/lib/queries/use-meal-history';
 import { invalidateAnalyticsQueries } from '@/lib/queries/invalidate-analytics';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
 import { queryKeys } from '@/lib/queries/query-keys';
@@ -204,6 +207,7 @@ function LogPageContent() {
 
         const dayKey = localDayKey(entry.timestamp);
         void queryClient.invalidateQueries({ queryKey: queryKeys.todaysMeals(user.uid, dayKey) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.allMeals(user.uid) });
         invalidateAnalyticsQueries(queryClient, user.uid);
         if (favId) {
           try {
@@ -321,6 +325,14 @@ function LogPageContent() {
   );
   const favoriteSearchActive = favoriteSearch.trim().length > 0;
 
+  const [historySearch, setHistorySearch] = useState('');
+  const historySearchActive = historySearch.trim().length > 0;
+  const historyQuery = useMealHistory(user?.uid, historySearchActive && activeTab === 'history');
+  const searchResults = useMemo(
+    () => filterMeals(historyQuery.data ?? [], historySearch),
+    [historyQuery.data, historySearch],
+  );
+
   return (
     <div className={cn(layout.pageShell, 'py-6', layout.content.bottomPadding)}>
       {/* Tab switcher */}
@@ -362,29 +374,67 @@ function LogPageContent() {
       {/* History tab */}
       {activeTab === 'history' && (
         <>
-          <div className="mb-4">
-            <DateNavBar date={selectedDate} onDateChange={handleDateChange} />
-          </div>
-          {mealsQuery.isLoading ? (
-            <SectionCardSkeleton />
-          ) : mealsQuery.isError ? (
-            <EmptyStateView
-              icon="⚠️"
-              titleKey="mealLog.error.loadTitle"
-              messageKey="mealLog.error.loadMessage"
+          <div className="mb-3">
+            <FavoritesSearchBar
+              id="history-search"
+              value={historySearch}
+              onChange={setHistorySearch}
+              labelKey="mealLog.history.searchLabel"
+              placeholderKey="mealLog.history.searchPlaceholder"
             />
-          ) : (
-            <SectionCard className="overflow-hidden">
-              <MealListSection
-                mealsByType={aggregation.mealsByType}
-                showAddButton
-                dateKey={localDayKey(selectedDate)}
-                showRowActions={false}
-                onOpenSheet={openSheetForHistory}
-                onAddMeal={handleOpenAddMeal}
+          </div>
+          {historySearchActive ? (
+            historyQuery.isLoading ? (
+              <SectionCardSkeleton />
+            ) : historyQuery.isError ? (
+              <EmptyStateView
+                icon="⚠️"
+                titleKey="mealLog.error.loadTitle"
+                messageKey="mealLog.error.loadMessage"
+                actionTitleKey="common.button.retry"
+                onAction={() => void historyQuery.refetch()}
               />
-              {hasMeals && <DailySummaryBar aggregation={aggregation} />}
-            </SectionCard>
+            ) : searchResults.length === 0 ? (
+              <EmptyStateView
+                icon="🔍"
+                titleKey="mealLog.history.noResultsTitle"
+                messageKey="mealLog.history.noResults"
+                messageParams={{ query: historySearch.trim() }}
+              />
+            ) : (
+              <SectionCard>
+                <HistorySearchResults meals={searchResults} onOpenSheet={openSheetForHistory} />
+              </SectionCard>
+            )
+          ) : (
+            <>
+              <div className="mb-4">
+                <DateNavBar date={selectedDate} onDateChange={handleDateChange} />
+              </div>
+              {mealsQuery.isLoading ? (
+                <SectionCardSkeleton />
+              ) : mealsQuery.isError ? (
+                <EmptyStateView
+                  icon="⚠️"
+                  titleKey="mealLog.error.loadTitle"
+                  messageKey="mealLog.error.loadMessage"
+                  actionTitleKey="common.button.retry"
+                  onAction={() => void mealsQuery.refetch()}
+                />
+              ) : (
+                <SectionCard className="overflow-hidden">
+                  <MealListSection
+                    mealsByType={aggregation.mealsByType}
+                    showAddButton
+                    dateKey={localDayKey(selectedDate)}
+                    showRowActions={false}
+                    onOpenSheet={openSheetForHistory}
+                    onAddMeal={handleOpenAddMeal}
+                  />
+                  {hasMeals && <DailySummaryBar aggregation={aggregation} />}
+                </SectionCard>
+              )}
+            </>
           )}
         </>
       )}

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
 
 const MEAL_BRIEF_LIMIT = 22;
 
-function mealBrief(meal: MealEntry): string {
+export function mealBrief(meal: MealEntry): string {
   const names = meal.items.map((i) => i.name);
   if (names.length === 0) return copy('mealLog.row.empty');
 

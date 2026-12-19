@@ -1,7 +1,7 @@
 'use client';
 
 import { Search, X } from 'lucide-react';
-import { copy } from '@/lib/copy';
+import { copy, type CopyKey } from '@/lib/copy';
 import { formFieldInputClassName } from '@/lib/design/form-field';
 import { scrollFormFieldIntoView } from '@/lib/hooks/use-keyboard-inset';
 import { cn } from '@/lib/utils/cn';
@@ -10,9 +10,17 @@ interface FavoritesSearchBarProps {
   value: string;
   onChange: (value: string) => void;
   id?: string;
+  labelKey?: CopyKey;
+  placeholderKey?: CopyKey;
 }
 
-export function FavoritesSearchBar({ value, onChange, id = 'favorites-search' }: FavoritesSearchBarProps) {
+export function FavoritesSearchBar({
+  value,
+  onChange,
+  id = 'favorites-search',
+  labelKey = 'mealLog.favorites.searchLabel',
+  placeholderKey = 'mealLog.favorites.searchPlaceholder',
+}: FavoritesSearchBarProps) {
   return (
     <div className="relative">
       <Search
@@ -20,7 +28,7 @@ export function FavoritesSearchBar({ value, onChange, id = 'favorites-search' }:
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cs-muted"
       />
       <label htmlFor={id} className="sr-only">
-        {copy('mealLog.favorites.searchLabel')}
+        {copy(labelKey)}
       </label>
       <input
         id={id}
@@ -31,7 +39,7 @@ export function FavoritesSearchBar({ value, onChange, id = 'favorites-search' }:
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
         }}
-        placeholder={copy('mealLog.favorites.searchPlaceholder')}
+        placeholder={copy(placeholderKey)}
         inputMode="search"
         enterKeyHint="search"
         autoComplete="off"

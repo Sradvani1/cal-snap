@@ -11,6 +11,9 @@ export function invalidateMealQueries(
   void queryClient.invalidateQueries({
     queryKey: queryKeys.todaysMeals(uid, dayKey),
   });
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.allMeals(uid),
+  });
   if (mealId) {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.meal(uid, mealId),

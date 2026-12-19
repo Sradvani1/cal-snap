@@ -99,6 +99,9 @@ export function useLogMeal(uid: string | undefined) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.todaysMeals(uid, context.dayKey),
         });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.allMeals(uid),
+        });
         invalidateAnalyticsQueries(queryClient, uid);
       }
     },
