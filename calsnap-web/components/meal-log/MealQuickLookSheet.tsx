@@ -87,6 +87,11 @@ export function MealQuickLookSheet({
 
   const prevOpen = useRef(open);
   const hasChangesRef = useRef(false);
+  // Set before logging (cleared if logging fails): the edits belong to the
+  // logged copy, so auto-save-on-close must not also write them to the
+  // original meal — including if the sheet is dismissed mid-log.
+  const didLogRef = useRef(false);
+  const didSaveRef = useRef(false);
 
   const adjustedItems = useMemo(
     () =>
@@ -123,20 +128,30 @@ export function MealQuickLookSheet({
     hasChangesRef.current = hasChanges;
   }, [hasChanges]);
 
-  useEffect(() => {
-    if (prevOpen.current && !open && hasChangesRef.current && user?.uid && meal && !skipAutoSave) {
-      updateMeal.mutate({
-        entry: {
-          ...meal,
-          mealType,
-          items: adjustedItems,
-          ...totals,
-          isManuallyAdjusted: true,
-        },
-      });
+  const saveChanges = useCallback(() => {
+    if (!hasChangesRef.current || didLogRef.current || didSaveRef.current || !user?.uid || !meal || skipAutoSave) {
+      return;
     }
+    didSaveRef.current = true;
+    updateMeal.mutate({
+      entry: {
+        ...meal,
+        mealType,
+        items: adjustedItems,
+        ...totals,
+        isManuallyAdjusted: true,
+      },
+    });
+  }, [meal, mealType, adjustedItems, totals, updateMeal, user?.uid, skipAutoSave]);
+
+  useEffect(() => {
+    if (!prevOpen.current && open) {
+      didLogRef.current = false;
+      didSaveRef.current = false;
+    }
+    if (prevOpen.current && !open) saveChanges();
     prevOpen.current = open;
-  }, [open, updateMeal, meal, mealType, adjustedItems, totals, user?.uid, skipAutoSave]);
+  }, [open, saveChanges]);
 
   const handleWeightChange = useCallback(
     (itemId: string, weight: number) => {
@@ -157,10 +172,12 @@ export function MealQuickLookSheet({
   );
 
   const handleLog = useCallback(async () => {
+    didLogRef.current = true;
     try {
       await onLog?.(adjustedItems, mealType);
       onOpenChange(false);
     } catch {
+      didLogRef.current = false;
       // The parent owns the user-facing error state; keep the sheet open.
     }
   }, [adjustedItems, mealType, onLog, onOpenChange]);
@@ -181,10 +198,16 @@ export function MealQuickLookSheet({
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
-      if (!nextOpen) setOpenSwipeItemId(null);
+      if (!nextOpen) {
+        setOpenSwipeItemId(null);
+        // Save before propagating the close: some parents unmount the sheet
+        // immediately on close, in which case the effect above never runs.
+        // didSaveRef keeps mounted instances from saving twice.
+        saveChanges();
+      }
       onOpenChange(nextOpen);
     },
-    [onOpenChange],
+    [onOpenChange, saveChanges],
   );
 
   const handleDelete = useCallback(() => {

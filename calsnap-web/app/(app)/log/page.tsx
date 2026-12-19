@@ -425,9 +425,11 @@ function LogPageContent() {
           }}
           meal={sheetData.meal}
           skipAutoSave={sheetData.context === 'favorites'}
-          onLog={sheetData.context === 'favorites' ? handleSheetLog : undefined}
+          onLog={handleSheetLog}
           logLabel={
-            sheetData.targetDate
+            sheetData.context === 'history'
+              ? copy('mealLog.sheet.logForToday')
+              : sheetData.targetDate
               ? copy('mealLog.sheet.logToDate', {
                   date: sheetData.targetDate.toLocaleDateString('en-US', {
                     weekday: 'short',
@@ -443,7 +445,7 @@ function LogPageContent() {
           error={sheetError}
           onDeleteMeal={handleSheetDeleteMeal}
           viewHref={sheetData.context === 'history' ? `/log/${sheetData.meal.id}` : undefined}
-          hideMealType={sheetData.context !== 'favorites' || !!sheetData.targetMealType}
+          hideMealType={!!sheetData.targetMealType}
           isFavorited={
             sheetData.context === 'history'
               ? (favoritesQuery.data?.some((f) => f.originalMealId === sheetData.meal.id) ?? false)
