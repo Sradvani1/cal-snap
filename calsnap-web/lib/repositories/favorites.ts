@@ -3,10 +3,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   increment,
+  limit,
+  query,
   setDoc,
   updateDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firebase/client';
@@ -62,6 +66,25 @@ export async function saveFavorite(
   meal: MealEntry,
   db: Firestore = getFirestoreDb(),
 ): Promise<string> {
+  const favoritesRef = collection(db, 'users', uid, 'favorites');
+
+  // Dedupe by identity: if this meal was logged from an existing favorite,
+  // that favorite already covers it.
+  if (meal.sourceFavoriteId) {
+    const sourceSnap = await getDoc(doc(favoritesRef, meal.sourceFavoriteId));
+    if (sourceSnap.exists()) {
+      return sourceSnap.id;
+    }
+  }
+
+  // Dedupe by origin meal: a favorite created from this meal already exists.
+  const existingSnap = await getDocs(
+    query(favoritesRef, where('originalMealId', '==', meal.id), limit(1)),
+  );
+  if (!existingSnap.empty) {
+    return existingSnap.docs[0].id;
+  }
+
   const id = crypto.randomUUID();
   const now = new Date();
   const entry: FavoriteMeal = {

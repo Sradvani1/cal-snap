@@ -37,7 +37,12 @@ export function useSaveFavorite(uid: string | undefined) {
       };
       queryClient.setQueryData<FavoriteMeal[]>(
         queryKeys.favorites(uid),
-        (old) => (old ? [favorite, ...old] : [favorite]),
+        // saveFavorite may return an existing favorite ID when deduped;
+        // don't append a phantom duplicate row in that case.
+        (old) => {
+          if (old?.some((f) => f.id === favoriteId)) return old;
+          return old ? [favorite, ...old] : [favorite];
+        },
       );
     },
   });
