@@ -20,5 +20,8 @@ export interface MealEntry {
   geminiConfidence: number;
   isManuallyAdjusted: boolean;
   estimationNotes?: string;
+  /** Favorite this meal was logged from, when applicable. Links the logged
+   * copy back to its source favorite so star state survives re-logging. */
+  sourceFavoriteId?: string;
   items: FoodItem[];
 }

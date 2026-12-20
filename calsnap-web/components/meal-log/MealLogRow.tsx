@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FavoriteMeal } from '@/lib/models/favorite-meal';
 import type { MealEntry } from '@/lib/models/meal-entry';
 import { MealQuickLookSheet } from '@/components/meal-log/MealQuickLookSheet';
+import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
 import { copy } from '@/lib/copy';
 import { typography } from '@/lib/design/typography';
 import { cn } from '@/lib/utils/cn';
@@ -46,7 +47,7 @@ export function MealLogRow({ meal, showActions = false, onDelete, onSaveFavorite
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickLookOpen, setQuickLookOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const isFavorited = favoritesData?.some((f) => f.originalMealId === meal.id) ?? false;
+  const isFavorited = findLinkedFavorite(favoritesData, meal) !== undefined;
 
   useEffect(() => {
     if (!menuOpen) {

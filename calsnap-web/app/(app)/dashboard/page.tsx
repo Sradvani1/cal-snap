@@ -7,6 +7,7 @@ import { useDashboard } from '@/lib/queries/use-dashboard';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
+import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
 import { usePlateauAlert } from '@/lib/queries/use-plateau-alert';
 import { useProfile } from '@/lib/queries/use-profile';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
@@ -105,7 +106,7 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
   const handleFavorite = useCallback(
     async (meal: MealEntry) => {
       if (!uid) return;
-      const existingFav = favoritesQuery.data?.find((f) => f.originalMealId === meal.id);
+      const existingFav = findLinkedFavorite(favoritesQuery.data, meal);
       if (existingFav) {
         await deleteFavoriteMutation.mutateAsync(existingFav.id);
       } else {

@@ -27,6 +27,7 @@ import type { MealType } from '@/lib/models/meal-type';
 import type { MealEntry } from '@/lib/models/meal-entry';
 import type { FavoriteMeal } from '@/lib/models/favorite-meal';
 import { filterFavoriteMeals } from '@/lib/favorites/filter-favorites';
+import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
@@ -61,7 +62,13 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
   );
 }
 
-function mealEntryFromItems(userId: string, items: FoodItem[], mealType: MealType, date: Date): MealEntry {
+function mealEntryFromItems(
+  userId: string,
+  items: FoodItem[],
+  mealType: MealType,
+  date: Date,
+  sourceFavoriteId?: string,
+): MealEntry {
   const totals = items.reduce(
     (acc, item) => ({
       calories: acc.calories + item.calories,
@@ -88,6 +95,7 @@ function mealEntryFromItems(userId: string, items: FoodItem[], mealType: MealTyp
     totalFiberG: totals.fiber,
     geminiConfidence: 0,
     isManuallyAdjusted: true,
+    ...(sourceFavoriteId !== undefined ? { sourceFavoriteId } : {}),
     items: items.map((i) => ({ ...i, id: crypto.randomUUID() })),
   };
 }
@@ -192,6 +200,7 @@ function LogPageContent() {
           items,
           sheetData?.targetMealType ?? mealType,
           targetDate ? localNoon(targetDate) : new Date(),
+          favId,
         );
         try {
           await createMeal(entry);
@@ -234,8 +243,7 @@ function LogPageContent() {
     ) return false;
     setSheetError(null);
     try {
-      const mealId = sheetData.meal.id;
-      const existingFav = favoritesQuery.data?.find((f) => f.originalMealId === mealId);
+      const existingFav = findLinkedFavorite(favoritesQuery.data, sheetData.meal);
       if (existingFav) {
         await deleteFavoriteMutation.mutateAsync(existingFav.id);
       } else {
@@ -496,7 +504,7 @@ function LogPageContent() {
           hideMealType={!!sheetData.targetMealType}
           isFavorited={
             sheetData.context === 'history'
-              ? (favoritesQuery.data?.some((f) => f.originalMealId === sheetData.meal.id) ?? false)
+              ? findLinkedFavorite(favoritesQuery.data, sheetData.meal) !== undefined
               : false
           }
         />

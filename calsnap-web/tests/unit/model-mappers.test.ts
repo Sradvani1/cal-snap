@@ -120,6 +120,18 @@ describe('model mappers', () => {
     expect(restored).toEqual(original);
   });
 
+  it('preserves sourceFavoriteId via mealEntryToDoc and mealDocToEntry', () => {
+    const original = { ...makeMealEntry(), sourceFavoriteId: 'fav-1' };
+    const doc = mealEntryToDoc(original);
+    const restored = mealDocToEntry(original.id, {
+      ...doc,
+      createdAt: fixedTimestamp,
+      updatedAt: fixedTimestamp,
+    });
+
+    expect(restored).toEqual(original);
+  });
+
   it('WeighIn round-trip via weighInToDoc and weighInDocToEntry', () => {
     const original = makeWeighIn();
     const doc = weighInToDoc(original);

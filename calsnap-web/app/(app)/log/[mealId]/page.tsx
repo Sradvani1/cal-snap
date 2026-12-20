@@ -16,6 +16,7 @@ import { useCreateSharedMeal } from '@/lib/queries/use-create-shared-meal';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
+import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
 import { useMeal } from '@/lib/queries/use-meal';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
 import { useUpdateMeal } from '@/lib/queries/use-update-meal';
@@ -189,12 +190,9 @@ export default function MealDetailPage({ params }: MealDetailPageProps) {
     }
   };
 
-  const isFavorited = favoritesQuery.data?.some(
-    (f) => f.originalMealId === meal?.id,
-  ) ?? false;
-  const favoriteId = favoritesQuery.data?.find(
-    (f) => f.originalMealId === meal?.id,
-  )?.id;
+  const linkedFavorite = meal ? findLinkedFavorite(favoritesQuery.data, meal) : undefined;
+  const isFavorited = linkedFavorite !== undefined;
+  const favoriteId = linkedFavorite?.id;
 
   const favoritePending = saveFavoriteMutation.isPending || deleteFavoriteMutation.isPending;
 

@@ -84,6 +84,15 @@ export function MealQuickLookSheet({
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [mealType, setMealType] = useState<MealType>(meal?.mealType ?? 'breakfast');
   const [faveClicked, setFaveClicked] = useState(() => isFavorited);
+  // Keep the star in sync if the favorited state arrives after mount
+  // (mounted instances whose favorites query resolves late). Render-phase
+  // adjustment; the optimistic toggle flip is unaffected because the prop
+  // only changes once the mutation settles, in the same direction.
+  const [prevIsFavorited, setPrevIsFavorited] = useState(isFavorited);
+  if (isFavorited !== prevIsFavorited) {
+    setPrevIsFavorited(isFavorited);
+    setFaveClicked(isFavorited);
+  }
 
   const prevOpen = useRef(open);
   const hasChangesRef = useRef(false);

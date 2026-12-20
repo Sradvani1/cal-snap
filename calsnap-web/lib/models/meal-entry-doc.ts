@@ -39,6 +39,7 @@ export const mealEntryDocSchema = z.object({
   geminiConfidence: finiteNumber,
   isManuallyAdjusted: z.boolean(),
   estimationNotes: z.string().optional(),
+  sourceFavoriteId: z.string().optional(),
   items: z.array(foodItemDocSchema),
   createdAt: z.instanceof(Timestamp),
   updatedAt: z.instanceof(Timestamp),
@@ -77,6 +78,7 @@ export interface MealEntryDoc {
   geminiConfidence: number;
   isManuallyAdjusted: boolean;
   estimationNotes?: string;
+  sourceFavoriteId?: string;
   items: FoodItemDoc[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -104,6 +106,7 @@ export function mealEntryDocToEntry(id: string, doc: MealEntryDoc): MealEntry {
     geminiConfidence: doc.geminiConfidence,
     isManuallyAdjusted: doc.isManuallyAdjusted,
     estimationNotes: doc.estimationNotes,
+    sourceFavoriteId: doc.sourceFavoriteId,
     items: doc.items.map(foodItemDocToEntry),
   };
 }
@@ -133,6 +136,7 @@ export function mealEntryToDoc(entry: MealEntry, createdAt?: Timestamp): MealEnt
     ...(entry.photoStoragePath !== undefined ? { photoStoragePath: entry.photoStoragePath } : {}),
     ...(entry.textDescription !== undefined ? { textDescription: entry.textDescription } : {}),
     ...(entry.estimationNotes !== undefined ? { estimationNotes: entry.estimationNotes } : {}),
+    ...(entry.sourceFavoriteId !== undefined ? { sourceFavoriteId: entry.sourceFavoriteId } : {}),
   };
 }
 
