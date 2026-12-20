@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ConfirmAlertDialog } from '@/components/design/ConfirmAlertDialog';
 import { MealAnalysisResultView } from '@/components/scanner/MealAnalysisResultView';
@@ -14,6 +14,7 @@ import { typography } from '@/lib/design/typography';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
 import { useLogMeal } from '@/lib/queries/use-log-meal';
+import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
 import { errorRetryAction } from '@/lib/scanner/error-retry-action';
 import { useUnsavedWork } from '@/lib/scanner/unsaved-work-context';
 import { useMealScanner } from '@/lib/scanner/use-meal-scanner';
@@ -40,6 +41,12 @@ function ScanPageContent() {
   const searchParams = useSearchParams();
   const { setHasUnsavedWork, registerNavigationHandler } = useUnsavedWork();
   const logMealMutation = useLogMeal(user?.uid);
+  const saveFavoriteMutation = useSaveFavorite(user?.uid);
+  // Generated once on the first favorite-save so the favorite's
+  // originalMealId matches the meal later logged from this scan.
+  const favoriteMealIdRef = useRef<string | null>(null);
+  const [savedFavoriteId, setSavedFavoriteId] = useState<string | null>(null);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [discardPrompt, setDiscardPrompt] = useState<DiscardPrompt>(null);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -55,6 +62,12 @@ function ScanPageContent() {
 
   const { discard } = scanner;
 
+  const resetFavoriteState = () => {
+    favoriteMealIdRef.current = null;
+    setSavedFavoriteId(null);
+    setFavoriteError(null);
+  };
+
   const openDiscardDialog = (prompt: DiscardPrompt, href?: string) => {
     setDiscardPrompt(prompt);
     setPendingHref(href ?? null);
@@ -63,6 +76,7 @@ function ScanPageContent() {
 
   const handleConfirmDiscard = () => {
     discard();
+    resetFavoriteState();
     setHasUnsavedWork(false);
     setDiscardDialogOpen(false);
     if (discardPrompt === 'navigation' && pendingHref) {
@@ -107,7 +121,29 @@ function ScanPageContent() {
       return;
     }
     scanner.discard();
+    resetFavoriteState();
     window.location.replace('/dashboard');
+  };
+
+  const handleReAnalyze = () => {
+    resetFavoriteState();
+    scanner.reAnalyze();
+  };
+
+  const handleSaveFavorite = async () => {
+    if (!user || !scanner.canLog || savedFavoriteId || saveFavoriteMutation.isPending) {
+      return;
+    }
+    setFavoriteError(null);
+    favoriteMealIdRef.current ??= crypto.randomUUID();
+    try {
+      const favoriteId = await saveFavoriteMutation.mutateAsync(
+        scanner.makeMealEntry(favoriteMealIdRef.current),
+      );
+      setSavedFavoriteId(favoriteId);
+    } catch {
+      setFavoriteError(copy('scanner.error.favoriteFailed'));
+    }
   };
 
   const handleLog = async () => {
@@ -120,7 +156,7 @@ function ScanPageContent() {
       return;
     }
     scanner.setLogError(null);
-    const mealId = crypto.randomUUID();
+    const mealId = favoriteMealIdRef.current ?? crypto.randomUUID();
     const entry = scanner.makeMealEntry(mealId, logDate);
 
     try {
@@ -129,6 +165,7 @@ function ScanPageContent() {
         photoBlob: scanner.preparedPhoto?.blob,
       });
       scanner.discard();
+      resetFavoriteState();
       setHasUnsavedWork(false);
       if (logDate) {
         window.location.replace(`/log?date=${localDayKey(logDate)}`);
@@ -201,7 +238,7 @@ function ScanPageContent() {
               retryAction === 'discard'
                 ? scanner.discard
                 : retryAction === 'capture'
-                  ? scanner.reAnalyze
+                  ? handleReAnalyze
                   : scanner.retryAnalyze
             }
           />
@@ -222,7 +259,11 @@ function ScanPageContent() {
         <MealAnalysisResultView
           scanner={scanner}
           isLogging={logMealMutation.isPending}
-          onReAnalyze={scanner.reAnalyze}
+          onReAnalyze={handleReAnalyze}
+          onSaveFavorite={() => void handleSaveFavorite()}
+          isSavingFavorite={saveFavoriteMutation.isPending}
+          isFavoriteSaved={savedFavoriteId !== null}
+          favoriteError={favoriteError}
         />
       )}
 

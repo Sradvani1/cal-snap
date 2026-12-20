@@ -18,6 +18,10 @@ interface MealAnalysisResultViewProps {
   scanner: MealScannerState;
   isLogging: boolean;
   onReAnalyze: () => void;
+  onSaveFavorite: () => void;
+  isSavingFavorite: boolean;
+  isFavoriteSaved: boolean;
+  favoriteError: string | null;
 }
 
 function ScanStaggerSection({
@@ -64,6 +68,10 @@ export function MealAnalysisResultView({
   scanner,
   isLogging,
   onReAnalyze,
+  onSaveFavorite,
+  isSavingFavorite,
+  isFavoriteSaved,
+  favoriteError,
 }: MealAnalysisResultViewProps) {
   const reducedMotion = useReducedMotion();
 
@@ -154,15 +162,38 @@ export function MealAnalysisResultView({
       </ScanStaggerSection>
 
       <ScanStaggerSection index={sectionIndex++} reducedMotion={reducedMotion}>
-        <SecondaryButton
-          type="button"
-          disabled={isLogging}
-          onClick={onReAnalyze}
-          fullWidth
-          className="min-h-11"
-        >
-          {copy('scanner.result.reAnalyze')}
-        </SecondaryButton>
+        <div className="flex flex-col gap-2">
+          <SecondaryButton
+            type="button"
+            disabled={!scanner.canLog || isLogging || isSavingFavorite || isFavoriteSaved}
+            onClick={onSaveFavorite}
+            fullWidth
+            className="min-h-11"
+          >
+            {isSavingFavorite
+              ? copy('scanner.result.saving')
+              : isFavoriteSaved
+                ? copy('mealLog.actions.savedFavorite')
+                : copy('mealLog.actions.saveFavorite')}
+          </SecondaryButton>
+          {favoriteError && (
+            <p
+              className="rounded-lg border border-cs-danger/30 bg-cs-danger/10 px-4 py-3 text-sm text-cs-danger-text"
+              role="alert"
+            >
+              {favoriteError}
+            </p>
+          )}
+          <SecondaryButton
+            type="button"
+            disabled={isLogging}
+            onClick={onReAnalyze}
+            fullWidth
+            className="min-h-11"
+          >
+            {copy('scanner.result.reAnalyze')}
+          </SecondaryButton>
+        </div>
       </ScanStaggerSection>
     </div>
   );
