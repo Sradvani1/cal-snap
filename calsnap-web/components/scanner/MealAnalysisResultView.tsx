@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfidenceBadge } from '@/components/design/ConfidenceBadge';
 import { NutrientStatRow } from '@/components/design/NutrientStatRow';
-import { PrimaryButton, SecondaryButton } from '@/components/design/PrimaryButton';
+import { SecondaryButton } from '@/components/design/PrimaryButton';
 import { EstimationNotesAccordion } from '@/components/scanner/EstimationNotesAccordion';
 import { EditableFoodItemCard } from '@/components/scanner/EditableFoodItemCard';
 import { MealTypeSelector } from '@/components/scanner/MealTypeSelector';
@@ -17,9 +17,7 @@ import { cn } from '@/lib/utils/cn';
 interface MealAnalysisResultViewProps {
   scanner: MealScannerState;
   isLogging: boolean;
-  onLog: () => void;
   onReAnalyze: () => void;
-  onDiscard: () => void;
 }
 
 function ScanStaggerSection({
@@ -65,9 +63,7 @@ function formatMacroValue(value: number, unit: string): string {
 export function MealAnalysisResultView({
   scanner,
   isLogging,
-  onLog,
   onReAnalyze,
-  onDiscard,
 }: MealAnalysisResultViewProps) {
   const reducedMotion = useReducedMotion();
 
@@ -157,46 +153,16 @@ export function MealAnalysisResultView({
         <EstimationNotesAccordion notes={scanner.estimationNotes} />
       </ScanStaggerSection>
 
-      {scanner.logError && (
-        <ScanStaggerSection index={sectionIndex++} reducedMotion={reducedMotion}>
-          <p
-            className="rounded-lg border border-cs-danger/30 bg-cs-danger/10 px-4 py-3 text-sm text-cs-danger-text"
-            role="alert"
-          >
-            {scanner.logError}
-          </p>
-        </ScanStaggerSection>
-      )}
-
       <ScanStaggerSection index={sectionIndex++} reducedMotion={reducedMotion}>
-        <div className="flex flex-col gap-2">
-          <PrimaryButton
-            type="button"
-            disabled={!scanner.canLog || isLogging}
-            onClick={onLog}
-            fullWidth
-            className="min-h-11"
-          >
-            {isLogging ? copy('scanner.result.logging') : copy('scanner.result.logMeal')}
-          </PrimaryButton>
-          <SecondaryButton
-            type="button"
-            disabled={isLogging}
-            onClick={onReAnalyze}
-            fullWidth
-            className="min-h-11"
-          >
-            {copy('scanner.result.reAnalyze')}
-          </SecondaryButton>
-          <button
-            type="button"
-            disabled={isLogging}
-            onClick={onDiscard}
-            className="min-h-11 w-full rounded-lg px-4 py-2 text-sm font-medium text-cs-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cs-primary focus-visible:ring-offset-2 disabled:opacity-50"
-          >
-            {copy('scanner.result.discard')}
-          </button>
-        </div>
+        <SecondaryButton
+          type="button"
+          disabled={isLogging}
+          onClick={onReAnalyze}
+          fullWidth
+          className="min-h-11"
+        >
+          {copy('scanner.result.reAnalyze')}
+        </SecondaryButton>
       </ScanStaggerSection>
     </div>
   );

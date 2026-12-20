@@ -33,13 +33,11 @@ export const scannerCopy = {
   'scanner.result.lowConfidence':
     'All items have low confidence — review portions carefully before logging.',
   'scanner.result.items': 'Items',
-  'scanner.result.logMeal': 'Log this meal',
   'scanner.result.logShort': 'Log',
   'scanner.result.logging': 'Logging…',
   'scanner.result.saveChanges': 'Save changes',
   'scanner.result.saving': 'Saving…',
   'scanner.result.reAnalyze': 'Re-analyze',
-  'scanner.result.discard': 'Discard',
   'scanner.result.photoAlt': 'Meal',
   'scanner.error.logFailed': 'Failed to log meal. Try again.',
   'scanner.error.invalidLogDate': 'Choose a date within the next three days to log this meal.',
@@ -49,6 +47,8 @@ export const scannerCopy = {
   'scanner.confidence.medium': 'Medium confidence',
   'scanner.confidence.low': 'Low confidence',
   'scanner.item.edit': 'Edit',
+  'scanner.item.delete': 'Delete {{name}}',
+  'scanner.item.weight': '{{name}} weight',
   'scanner.notes.title': 'Estimation notes',
 } as const;
 

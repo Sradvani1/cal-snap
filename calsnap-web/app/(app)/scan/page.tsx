@@ -145,34 +145,46 @@ function ScanPageContent() {
     }
   };
 
+  const retryAction = scanner.scannerError ? errorRetryAction(scanner.scannerError) : 'retry';
+
   return (
     <div className={cn(layout.pageShell, 'py-6', layout.content.bottomPadding)}>
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className={`${typography.csCardTitle} text-2xl`}>{copy('scanner.title')}</h1>
-        <div className="flex items-center gap-2">
-          {scanner.phase === 'results' && (
-            <Button
-              size="sm"
-              disabled={!scanner.canLog || logMealMutation.isPending}
-              onClick={handleLog}
-            >
-              {logMealMutation.isPending
-                ? copy('scanner.result.logging')
-                : copy('scanner.result.logShort')}
-            </Button>
-          )}
-          {scanner.hasUnsavedWork && scanner.phase !== 'analyzing' && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDiscard}
-              className="border-cs-danger/40 text-cs-danger-text hover:bg-cs-danger/10 hover:text-cs-danger-text"
-            >
-              {copy('scanner.discard')}
-            </Button>
-          )}
+      <header className="sticky top-0 z-20 -mx-4 -mt-3 mb-3 bg-cs-background px-4 pb-3 pt-[calc(0.75rem+var(--safe-area-top))]">
+        <div className="flex items-center justify-between">
+          <h1 className={`${typography.csCardTitle} text-2xl`}>{copy('scanner.title')}</h1>
+          <div className="flex items-center gap-2">
+            {scanner.phase === 'results' && (
+              <Button
+                size="sm"
+                disabled={!scanner.canLog || logMealMutation.isPending}
+                onClick={handleLog}
+              >
+                {logMealMutation.isPending
+                  ? copy('scanner.result.logging')
+                  : copy('scanner.result.logShort')}
+              </Button>
+            )}
+            {scanner.hasUnsavedWork && scanner.phase !== 'analyzing' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDiscard}
+                className="border-cs-danger/40 text-cs-danger-text hover:bg-cs-danger/10 hover:text-cs-danger-text"
+              >
+                {copy('scanner.discard')}
+              </Button>
+            )}
+          </div>
         </div>
+        {scanner.phase === 'results' && scanner.logError && (
+          <p
+            className="mt-3 rounded-lg border border-cs-danger/30 bg-cs-danger/10 px-4 py-3 text-sm text-cs-danger-text"
+            role="alert"
+          >
+            {scanner.logError}
+          </p>
+        )}
       </header>
 
       {scanner.phase === 'capture' && <MealScannerCaptureView scanner={scanner} />}
@@ -186,9 +198,11 @@ function ScanPageContent() {
           <ScannerErrorBanner
             error={scanner.scannerError}
             onRetry={
-              errorRetryAction(scanner.scannerError) === 'discard'
+              retryAction === 'discard'
                 ? scanner.discard
-                : scanner.retryAnalyze
+                : retryAction === 'capture'
+                  ? scanner.reAnalyze
+                  : scanner.retryAnalyze
             }
           />
           {scanner.previewUrl && (
@@ -208,9 +222,7 @@ function ScanPageContent() {
         <MealAnalysisResultView
           scanner={scanner}
           isLogging={logMealMutation.isPending}
-          onLog={() => void handleLog()}
           onReAnalyze={scanner.reAnalyze}
-          onDiscard={handleDiscard}
         />
       )}
 

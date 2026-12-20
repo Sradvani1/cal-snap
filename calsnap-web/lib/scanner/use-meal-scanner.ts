@@ -334,6 +334,8 @@ export function useMealScanner({
   }, [invalidateAnalyze, revokePreviewUrl]);
 
   const reAnalyze = useCallback(() => {
+    // Intentionally keeps preparedPhoto, previewUrl, textDescription, and
+    // mealType so the user can adjust the inputs and analyze again.
     invalidateAnalyze();
     setEditableItems([]);
     setEstimationNotes(null);

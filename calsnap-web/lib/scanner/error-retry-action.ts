@@ -3,11 +3,20 @@ import type { ScannerErrorKind } from '@/lib/scanner/use-meal-scanner';
 /**
  * Action the error banner's retry button should take for a given error kind.
  * - `retry`: re-run analysis with the same input.
+ * - `capture`: return to the capture screen keeping the current input, so
+ *   the user can change the photo/description and try again.
  * - `discard`: reset to capture (the current input can't be reused, e.g. a
  *   photo that failed preparation).
  */
-type ErrorRetryAction = 'retry' | 'discard';
+export type ErrorRetryAction = 'retry' | 'discard' | 'capture';
 
 export function errorRetryAction(error: ScannerErrorKind): ErrorRetryAction {
-  return error === 'photoPrep' ? 'discard' : 'retry';
+  switch (error) {
+    case 'photoPrep':
+      return 'discard';
+    case 'unrecognizable':
+      return 'capture';
+    default:
+      return 'retry';
+  }
 }

@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { errorRetryAction } from '@/lib/scanner/error-retry-action';
-import type { ScannerErrorKind } from '@/lib/scanner/use-meal-scanner';
 
 describe('errorRetryAction', () => {
-  it('retries recoverable analysis errors', () => {
-    const retryable: ScannerErrorKind[] = ['offline', 'api', 'parse', 'unrecognizable'];
-    for (const error of retryable) {
-      expect(errorRetryAction(error)).toBe('retry');
-    }
+  it('discards input that can no longer be reused', () => {
+    expect(errorRetryAction('photoPrep')).toBe('discard');
   });
 
-  it('discards when the photo could not be prepared', () => {
-    expect(errorRetryAction('photoPrep')).toBe('discard');
+  it('returns to capture, keeping input, when food was unrecognizable', () => {
+    expect(errorRetryAction('unrecognizable')).toBe('capture');
+  });
+
+  it('retries the same input for transient failures', () => {
+    expect(errorRetryAction('offline')).toBe('retry');
+    expect(errorRetryAction('api')).toBe('retry');
+    expect(errorRetryAction('parse')).toBe('retry');
   });
 });
