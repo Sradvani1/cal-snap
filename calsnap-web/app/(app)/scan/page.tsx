@@ -211,7 +211,7 @@ function ScanPageContent() {
 
   return (
     <div className={cn(layout.pageShell, 'py-6', layout.content.bottomPadding)}>
-      <header className="sticky top-0 z-20 -mx-4 -mt-[calc(0.75rem+var(--safe-area-top))] mb-3 bg-cs-background px-4 pb-3 pt-[calc(0.75rem+var(--safe-area-top))]">
+      <header className="mb-6">
         <div className="flex items-center justify-between">
           <h1 className={`${typography.csCardTitle} text-2xl`}>{copy('scanner.title')}</h1>
           <div className="flex items-center gap-2">

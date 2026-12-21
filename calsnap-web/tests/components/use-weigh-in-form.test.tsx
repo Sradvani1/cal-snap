@@ -30,12 +30,11 @@ function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
 }
 
 describe('useWeighInForm', () => {
-  it('bounds the date input to today on both sides', () => {
+  it('fixes the weight date to today', () => {
     const { result } = renderHook(() => useWeighInForm(makeProfile(), 80, false));
     const today = toLocalDateInputValue(new Date());
 
-    expect(result.current.minDateInput).toBe(today);
-    expect(result.current.maxDateInput).toBe(today);
+    expect(result.current.selectedDate).toBe(today);
   });
 
   it('keeps the weight when switching units', () => {

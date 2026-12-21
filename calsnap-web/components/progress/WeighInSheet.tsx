@@ -13,7 +13,6 @@ import type { SaveWeighInResult } from '@/lib/services/weigh-in-service';
 import { WeightSelector } from '@/components/design/WeightSelector';
 import { displayWeight } from '@/lib/utilities/unit-formatters';
 import { typography } from '@/lib/design/typography';
-import { formFieldInputClassName } from '@/lib/design/form-field';
 import {
   scrollFormFieldIntoView,
   useKeyboardInset,
@@ -128,22 +127,16 @@ function WeighInSheetForm({
         />
       </label>
 
-      <label className="mt-4 block">
+      <div className="mt-4">
         <span className={cn(typography.csCaption, 'mb-1 block')}>{copy('common.label.date')}</span>
-        <input
-          type="date"
-          min={form.minDateInput}
-          max={form.maxDateInput}
-          value={form.selectedDate}
-          onChange={(event) => form.setDateInputValue(event.target.value)}
-          className={formFieldInputClassName}
-        />
-        {!form.isDateValid && (
-          <p className="mt-2 text-sm text-cs-danger-text" role="alert">
-            {copy('progress.validation.dateRequired')}
-          </p>
-        )}
-      </label>
+        <p className="text-sm font-medium text-cs-foreground">
+          {form.selectedDateValue?.toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          }) ?? copy('common.unavailable')}
+        </p>
+      </div>
 
       <p className={cn(typography.csCaption, 'mt-4')}>
         {copy('progress.weighIn.targetAdjust', {

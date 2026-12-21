@@ -25,7 +25,8 @@ export function useWeighInForm(
   const [weightInput, setWeightInput] = useState(() =>
     String(displayWeight(currentWeightKg, initialUseLbs)),
   );
-  const [selectedDate, setSelectedDate] = useState(() => toLocalDateInputValue(new Date()));
+  // Weigh-ins can only be logged for today, so the date is fixed.
+  const [selectedDate] = useState(() => toLocalDateInputValue(new Date()));
 
   const weightKg = useMemo(
     () => kgFromDisplayWeight(Number.parseFloat(weightInput) || 0, useLbs),
@@ -63,16 +64,10 @@ export function useWeighInForm(
     [useLbs, weightKg, currentWeightKg],
   );
 
-  const setDateInputValue = useCallback((value: string) => {
-    setSelectedDate(value);
-  }, []);
-
   const selectedDateValue = useMemo(
     () => (isDateValid ? dateFromLocalDateInput(selectedDate) : null),
     [isDateValid, selectedDate],
   );
-
-  const todayDateInput = toLocalDateInputValue(new Date());
 
   return {
     useLbs,
@@ -81,11 +76,8 @@ export function useWeighInForm(
     setWeightInput,
     weightKg,
     selectedDate,
-    setDateInputValue,
     selectedDateValue,
     isDateValid,
-    minDateInput: todayDateInput,
-    maxDateInput: todayDateInput,
     step,
     range,
     canSave,
