@@ -42,6 +42,7 @@ export const progressCopy = {
   'progress.validation.dateRequired': 'Enter a valid date.',
   'progress.validation.weightRange': 'Weight must be within a valid range.',
   'progress.validation.futureDate': 'Weigh-in date cannot be in the future.',
+  'progress.validation.pastDate': 'Weigh-in date cannot be in the past.',
 } as const;
 
 export type ProgressCopyKey = keyof typeof progressCopy;

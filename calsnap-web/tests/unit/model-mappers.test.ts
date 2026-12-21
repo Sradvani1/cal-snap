@@ -184,6 +184,22 @@ describe('model mappers', () => {
     );
   });
 
+  it('defaults missing saturated/unsaturated fat on legacy food items', () => {
+    const doc = mealEntryToDoc(makeMealEntry());
+    const legacyItem = { ...doc.items[0] } as Record<string, unknown>;
+    delete legacyItem.saturatedFatG;
+    delete legacyItem.unsaturatedFatG;
+
+    const restored = mealDocToEntry('meal-1', {
+      ...doc,
+      items: [legacyItem],
+      createdAt: fixedTimestamp,
+      updatedAt: fixedTimestamp,
+    });
+
+    expect(restored.items[0]).toMatchObject({ saturatedFatG: 0, unsaturatedFatG: 0 });
+  });
+
   it('rejects a weigh-in document missing its weight', () => {
     const doc = weighInToDoc(makeWeighIn());
     const malformed = { ...doc } as Record<string, unknown>;

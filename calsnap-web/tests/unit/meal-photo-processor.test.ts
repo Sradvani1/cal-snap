@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppConstants } from '@/lib/constants';
 import {
   mealPhotoRetrySteps,
   scaledDimensions,
   selectFirstUnderByteCap,
+  supportsOffscreenCanvasToBlob,
 } from '@/lib/services/meal-photo-processor';
 
 describe('mealPhotoRetrySteps', () => {
@@ -65,5 +66,25 @@ describe('selectFirstUnderByteCap', () => {
       { maxLongEdge: 1280, quality: 0.72, byteCount: 1_200_000 },
     ]);
     expect(selected).toBeNull();
+  });
+});
+
+describe('supportsOffscreenCanvasToBlob', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is false when OffscreenCanvas is unavailable', () => {
+    expect(supportsOffscreenCanvasToBlob()).toBe(false);
+  });
+
+  it('requires convertToBlob, not just OffscreenCanvas', () => {
+    class FakeOffscreenCanvas {}
+    vi.stubGlobal('OffscreenCanvas', FakeOffscreenCanvas);
+    expect(supportsOffscreenCanvasToBlob()).toBe(false);
+
+    (FakeOffscreenCanvas.prototype as { convertToBlob?: () => Promise<Blob> }).convertToBlob =
+      () => Promise.resolve(new Blob());
+    expect(supportsOffscreenCanvasToBlob()).toBe(true);
   });
 });

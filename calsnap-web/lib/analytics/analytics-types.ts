@@ -122,6 +122,10 @@ export function analyticsWindow(
       const newStart = new Date(end);
       newStart.setDate(newStart.getDate() - (range.count - 1));
       start = startOfLocalDay(newStart);
+    } else if (start.getTime() > end.getTime()) {
+      // A custom range that starts today would otherwise invert after
+      // dropping today (which is incomplete and excluded from analytics).
+      start = new Date(end);
     }
   }
 

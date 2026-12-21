@@ -1,18 +1,14 @@
 import { createHmac } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminFirestore } from '@/lib/firebase/admin';
+import { pacificDateKey } from '@/lib/usage/day-key';
 import { type UsageEventName, UsageEvent } from '@/lib/usage/events';
+
+export { pacificDateKey } from '@/lib/usage/day-key';
 
 const DAILY_COLLECTION = 'internalUsageDaily';
 const DEDUPE_COLLECTION = 'internalUsageDedupe';
 const DEDUPE_RETENTION_DAYS = 35;
-const USAGE_TIME_ZONE = 'America/Los_Angeles';
-const usageDateFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: USAGE_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
 export const USAGE_SHARD_COUNT = 10;
 export const MAX_EVENTS_PER_USER_PER_DAY = 100;
 
@@ -43,16 +39,6 @@ function usageStartDate(): string {
   return configured && /^\d{4}-\d{2}-\d{2}$/.test(configured)
     ? configured
     : '1970-01-01';
-}
-
-export function pacificDateKey(date = new Date()): string {
-  const parts = usageDateFormatter.formatToParts(date);
-  const values = Object.fromEntries(
-    parts
-      .filter((part) => part.type !== 'literal')
-      .map((part) => [part.type, part.value]),
-  );
-  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function dailyUserHash(uid: string, date: string): string {
@@ -205,6 +191,7 @@ export async function getUsageSummary(days = 35): Promise<UsageSummary> {
   const snapshot = await getAdminFirestore()
     .collection(DAILY_COLLECTION)
     .where('date', '>=', keys[0])
+    .where('date', '<=', keys[keys.length - 1])
     .orderBy('date', 'asc')
     .get();
 

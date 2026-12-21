@@ -72,7 +72,7 @@ export function useWeighInForm(
     [isDateValid, selectedDate],
   );
 
-  const maxDateInput = toLocalDateInputValue(new Date());
+  const todayDateInput = toLocalDateInputValue(new Date());
 
   return {
     useLbs,
@@ -84,7 +84,8 @@ export function useWeighInForm(
     setDateInputValue,
     selectedDateValue,
     isDateValid,
-    maxDateInput,
+    minDateInput: todayDateInput,
+    maxDateInput: todayDateInput,
     step,
     range,
     canSave,

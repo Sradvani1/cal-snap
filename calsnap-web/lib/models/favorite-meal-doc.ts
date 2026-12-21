@@ -48,7 +48,7 @@ export function autoFavoriteName(items: FoodItem[]): string {
   if (nonEmpty.length === 0) return 'Meal';
   const names = nonEmpty.slice(0, 3).map((i) => i.name);
   const base = names.join(', ');
-  const extra = items.length - 3;
+  const extra = nonEmpty.length - 3;
   const suffix = extra > 0 ? ` & ${extra} more` : '';
   const full = `${base}${suffix}`;
   return full.length > 40 ? `${full.slice(0, 37)}...` : full;

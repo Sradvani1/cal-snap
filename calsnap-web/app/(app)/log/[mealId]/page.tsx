@@ -14,9 +14,10 @@ import { layout } from '@/lib/design/layout';
 import { typography } from '@/lib/design/typography';
 import { useCreateSharedMeal } from '@/lib/queries/use-create-shared-meal';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
+import { useClearFavoriteLink } from '@/lib/queries/use-clear-favorite-link';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
-import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
+import { findFavoriteLink } from '@/lib/favorites/find-linked-favorite';
 import { useMeal } from '@/lib/queries/use-meal';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
 import { useUpdateMeal } from '@/lib/queries/use-update-meal';
@@ -49,6 +50,7 @@ export default function MealDetailPage({ params }: MealDetailPageProps) {
   const deleteMealMutation = useDeleteMeal(user?.uid);
   const saveFavoriteMutation = useSaveFavorite(user?.uid);
   const deleteFavoriteMutation = useDeleteFavorite(user?.uid);
+  const clearFavoriteLinkMutation = useClearFavoriteLink(user?.uid);
   const createSharedMealMutation = useCreateSharedMeal(user?.uid);
   const favoritesQuery = useFavorites(user?.uid);
   const { setHasUnsavedWork, registerNavigationHandler } = useUnsavedWork();
@@ -190,16 +192,20 @@ export default function MealDetailPage({ params }: MealDetailPageProps) {
     }
   };
 
-  const linkedFavorite = meal ? findLinkedFavorite(favoritesQuery.data, meal) : undefined;
-  const isFavorited = linkedFavorite !== undefined;
-  const favoriteId = linkedFavorite?.id;
+  const favoriteLink = meal ? findFavoriteLink(favoritesQuery.data, meal) : undefined;
+  const isFavorited = favoriteLink !== undefined;
 
-  const favoritePending = saveFavoriteMutation.isPending || deleteFavoriteMutation.isPending;
+  const favoritePending =
+    saveFavoriteMutation.isPending ||
+    deleteFavoriteMutation.isPending ||
+    clearFavoriteLinkMutation.isPending;
 
   const handleToggleFavorite = () => {
     if (!meal || !user || favoritePending) return;
-    if (isFavorited && favoriteId) {
-      deleteFavoriteMutation.mutate(favoriteId);
+    if (favoriteLink?.kind === 'origin') {
+      deleteFavoriteMutation.mutate(favoriteLink.favorite.id);
+    } else if (favoriteLink?.kind === 'source') {
+      clearFavoriteLinkMutation.mutate(meal.id);
     } else {
       saveFavoriteMutation.mutate(meal);
     }
@@ -351,6 +357,12 @@ export default function MealDetailPage({ params }: MealDetailPageProps) {
 
       {deleteMealMutation.isError && (
         <p className="mt-3 text-sm text-cs-danger">{copy('mealLog.error.deleteFailed')}</p>
+      )}
+
+      {clearFavoriteLinkMutation.isError && (
+        <p className="mt-3 text-sm text-cs-danger">
+          {copy('mealLog.favorites.errorUnlink')}
+        </p>
       )}
 
       <ConfirmAlertDialog

@@ -94,9 +94,11 @@ describe('weigh-in service', () => {
     const profile = makeProfile();
     const extras = makeExtras();
     const uid = 'user-1';
-    const today = new Date('2026-06-27T12:00:00');
-    const twoWeeksAgo = new Date('2026-06-13T12:00:00');
-    const oneWeekAgo = new Date('2026-06-20T12:00:00');
+    const today = new Date();
+    const twoWeeksAgo = new Date(today);
+    twoWeeksAgo.setDate(today.getDate() - 14);
+    const oneWeekAgo = new Date(today);
+    oneWeekAgo.setDate(today.getDate() - 7);
 
     const plateauWeighIns: WeighIn[] = [
       { id: '1', userId: uid, date: twoWeeksAgo, weightKg: 80 },
@@ -136,6 +138,21 @@ describe('weigh-in service', () => {
         profileExtras: makeExtras(),
         newWeightKg: 80,
         date: new Date(Number.NaN),
+      }, { db: {} as never }),
+    ).rejects.toBeInstanceOf(WeighInValidationError);
+  });
+
+  it('rejects a backdated weigh-in before writing', async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    await expect(
+      saveWeighIn({
+        uid: 'user-1',
+        profile: makeProfile(),
+        profileExtras: makeExtras(),
+        newWeightKg: 80,
+        date: yesterday,
       }, { db: {} as never }),
     ).rejects.toBeInstanceOf(WeighInValidationError);
   });

@@ -63,25 +63,39 @@ describe('favorite save dedupe (Firestore)', () => {
     const db = dbFor(uid);
     const entry = makeEntry(uid);
 
-    const firstId = await saveFavorite(uid, entry, db);
-    const secondId = await saveFavorite(uid, entry, db);
+    const first = await saveFavorite(uid, entry, db);
+    const second = await saveFavorite(uid, entry, db);
 
-    expect(secondId).toBe(firstId);
+    expect(second).toEqual({ id: first.id, created: false });
+    expect(await fetchFavorites(uid, db)).toHaveLength(1);
+  });
+
+  it('converges when the same meal is saved concurrently', async () => {
+    const uid = 'fav-dedupe-concurrent';
+    const db = dbFor(uid);
+    const entry = makeEntry(uid);
+
+    const [first, second] = await Promise.all([
+      saveFavorite(uid, entry, db),
+      saveFavorite(uid, entry, db),
+    ]);
+
+    expect(second.id).toBe(first.id);
     expect(await fetchFavorites(uid, db)).toHaveLength(1);
   });
 
   it('returns the source favorite when the meal was logged from it', async () => {
     const uid = 'fav-dedupe-source';
     const db = dbFor(uid);
-    const sourceId = await saveFavorite(uid, makeEntry(uid, { id: 'meal-orig' }), db);
+    const source = await saveFavorite(uid, makeEntry(uid, { id: 'meal-orig' }), db);
 
     const loggedFromSource = makeEntry(uid, {
       id: 'meal-copy',
-      sourceFavoriteId: sourceId,
+      sourceFavoriteId: source.id,
     });
-    const resultId = await saveFavorite(uid, loggedFromSource, db);
+    const result = await saveFavorite(uid, loggedFromSource, db);
 
-    expect(resultId).toBe(sourceId);
+    expect(result).toEqual({ id: source.id, created: false });
     expect(await fetchFavorites(uid, db)).toHaveLength(1);
   });
 
@@ -90,11 +104,11 @@ describe('favorite save dedupe (Firestore)', () => {
     const db = dbFor(uid);
     const entry = makeEntry(uid);
 
-    const firstId = await saveFavorite(uid, entry, db);
-    await deleteFavorite(uid, firstId, db);
-    const secondId = await saveFavorite(uid, entry, db);
+    const first = await saveFavorite(uid, entry, db);
+    await deleteFavorite(uid, first.id, db);
+    const second = await saveFavorite(uid, entry, db);
 
-    expect(secondId).not.toBe(firstId);
+    expect(second.created).toBe(true);
     expect(await fetchFavorites(uid, db)).toHaveLength(1);
   });
 
@@ -102,10 +116,10 @@ describe('favorite save dedupe (Firestore)', () => {
     const uid = 'fav-dedupe-different-meals';
     const db = dbFor(uid);
 
-    const firstId = await saveFavorite(uid, makeEntry(uid, { id: 'meal-a' }), db);
-    const secondId = await saveFavorite(uid, makeEntry(uid, { id: 'meal-b' }), db);
+    const first = await saveFavorite(uid, makeEntry(uid, { id: 'meal-a' }), db);
+    const second = await saveFavorite(uid, makeEntry(uid, { id: 'meal-b' }), db);
 
-    expect(secondId).not.toBe(firstId);
+    expect(second.id).not.toBe(first.id);
     expect(await fetchFavorites(uid, db)).toHaveLength(2);
   });
 });

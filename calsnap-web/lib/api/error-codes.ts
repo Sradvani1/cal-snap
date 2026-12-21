@@ -10,6 +10,8 @@ export const ApiErrorCode = {
   MissingInput: 'missing_input',
   InvalidImageType: 'invalid_image_type',
   ImageTooLarge: 'image_too_large',
+  DescriptionTooLong: 'description_too_long',
+  RateLimited: 'rate_limited',
   Unrecognizable: 'unrecognizable',
   AnalysisParseFailed: 'analysis_parse_failed',
   AnalysisFailed: 'analysis_failed',

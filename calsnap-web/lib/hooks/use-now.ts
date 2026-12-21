@@ -5,20 +5,27 @@ import { localDayKey, msUntilNextLocalMidnight } from '@/lib/dashboard/date-wind
 
 const MIDNIGHT_BUFFER_MS = 1000;
 
+function msUntilNextHour(date: Date): number {
+  const next = new Date(date);
+  next.setHours(date.getHours() + 1, 0, 0, 0);
+  return Math.max(0, next.getTime() - date.getTime());
+}
+
 export function useNow(): Date {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const scheduleMidnightRollover = () => {
+    const scheduleTick = () => {
       if (timer !== undefined) {
         clearTimeout(timer);
       }
-      timer = setTimeout(
-        () => setNow(new Date()),
-        msUntilNextLocalMidnight(now) + MIDNIGHT_BUFFER_MS,
-      );
+      // Refresh at the next hour (greetings, time-of-day copy) or at midnight
+      // (day-keyed queries), whichever comes first.
+      const delay =
+        Math.min(msUntilNextLocalMidnight(now), msUntilNextHour(now)) + MIDNIGHT_BUFFER_MS;
+      timer = setTimeout(() => setNow(new Date()), delay);
     };
 
     const handleVisibilityChange = () => {
@@ -29,7 +36,7 @@ export function useNow(): Date {
       }
     };
 
-    scheduleMidnightRollover();
+    scheduleTick();
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {

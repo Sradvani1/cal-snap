@@ -5,9 +5,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useDashboard } from '@/lib/queries/use-dashboard';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
+import { useClearFavoriteLink } from '@/lib/queries/use-clear-favorite-link';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
-import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
+import { findFavoriteLink } from '@/lib/favorites/find-linked-favorite';
 import { usePlateauAlert } from '@/lib/queries/use-plateau-alert';
 import { useProfile } from '@/lib/queries/use-profile';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
@@ -50,6 +51,7 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
   const favoritesQuery = useFavorites(uid);
   const saveFavoriteMutation = useSaveFavorite(uid);
   const deleteFavoriteMutation = useDeleteFavorite(uid);
+  const clearFavoriteLinkMutation = useClearFavoriteLink(uid);
   const [showWeighInSheet, setShowWeighInSheet] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [mealIdToDelete, setMealIdToDelete] = useState<string | null>(null);
@@ -106,9 +108,11 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
   const handleFavorite = useCallback(
     async (meal: MealEntry) => {
       if (!uid) return;
-      const existingFav = findLinkedFavorite(favoritesQuery.data, meal);
-      if (existingFav) {
-        await deleteFavoriteMutation.mutateAsync(existingFav.id);
+      const link = findFavoriteLink(favoritesQuery.data, meal);
+      if (link?.kind === 'origin') {
+        await deleteFavoriteMutation.mutateAsync(link.favorite.id);
+      } else if (link?.kind === 'source') {
+        await clearFavoriteLinkMutation.mutateAsync(meal.id);
       } else {
         const favEntry: MealEntry = {
           ...meal,
@@ -118,7 +122,13 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
         await saveFavoriteMutation.mutateAsync(favEntry);
       }
     },
-    [uid, favoritesQuery.data, deleteFavoriteMutation, saveFavoriteMutation],
+    [
+      uid,
+      favoritesQuery.data,
+      deleteFavoriteMutation,
+      clearFavoriteLinkMutation,
+      saveFavoriteMutation,
+    ],
   );
 
   if (dashboard.isLoading) {
@@ -147,6 +157,18 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
           <InlineErrorMessage
             message={plateau.actionError ?? copy('dashboard.error.loadFailed')}
           />
+        )}
+
+        {deleteMealMutation.isError && (
+          <InlineErrorMessage message={copy('mealLog.error.deleteFailed')} />
+        )}
+
+        {deleteFavoriteMutation.isError && (
+          <InlineErrorMessage message={copy('mealLog.favorites.errorDelete')} />
+        )}
+
+        {clearFavoriteLinkMutation.isError && (
+          <InlineErrorMessage message={copy('mealLog.favorites.errorUnlink')} />
         )}
 
         <DashboardHeader greeting={dashboard.greeting} date={dashboard.formattedDate} />

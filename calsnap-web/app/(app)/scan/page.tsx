@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { ConfirmAlertDialog } from '@/components/design/ConfirmAlertDialog';
 import { MealAnalysisResultView } from '@/components/scanner/MealAnalysisResultView';
 import { MealScannerAnalyzingView } from '@/components/scanner/MealScannerAnalyzingView';
@@ -15,6 +16,8 @@ import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
 import { useLogMeal } from '@/lib/queries/use-log-meal';
 import { useSaveFavorite } from '@/lib/queries/use-save-favorite';
+import { queryKeys } from '@/lib/queries/query-keys';
+import { updateFavoriteFromMeal } from '@/lib/repositories/favorites';
 import { errorRetryAction } from '@/lib/scanner/error-retry-action';
 import { useUnsavedWork } from '@/lib/scanner/unsaved-work-context';
 import { useMealScanner } from '@/lib/scanner/use-meal-scanner';
@@ -42,10 +45,13 @@ function ScanPageContent() {
   const { setHasUnsavedWork, registerNavigationHandler } = useUnsavedWork();
   const logMealMutation = useLogMeal(user?.uid);
   const saveFavoriteMutation = useSaveFavorite(user?.uid);
+  const queryClient = useQueryClient();
   // Generated once on the first favorite-save so the favorite's
   // originalMealId matches the meal later logged from this scan.
   const favoriteMealIdRef = useRef<string | null>(null);
+  const logInFlightRef = useRef(false);
   const [savedFavoriteId, setSavedFavoriteId] = useState<string | null>(null);
+  const [isCompletingLog, setIsCompletingLog] = useState(false);
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [discardPrompt, setDiscardPrompt] = useState<DiscardPrompt>(null);
@@ -137,17 +143,23 @@ function ScanPageContent() {
     setFavoriteError(null);
     favoriteMealIdRef.current ??= crypto.randomUUID();
     try {
-      const favoriteId = await saveFavoriteMutation.mutateAsync(
+      const { id } = await saveFavoriteMutation.mutateAsync(
         scanner.makeMealEntry(favoriteMealIdRef.current),
       );
-      setSavedFavoriteId(favoriteId);
+      setSavedFavoriteId(id);
     } catch {
       setFavoriteError(copy('scanner.error.favoriteFailed'));
     }
   };
 
   const handleLog = async () => {
-    if (!user || !scanner.canLog) {
+    if (
+      !user ||
+      !scanner.canLog ||
+      logInFlightRef.current ||
+      logMealMutation.isPending ||
+      saveFavoriteMutation.isPending
+    ) {
       return;
     }
     const logDate = parseLogDateParam(logDateParam);
@@ -158,12 +170,23 @@ function ScanPageContent() {
     scanner.setLogError(null);
     const mealId = favoriteMealIdRef.current ?? crypto.randomUUID();
     const entry = scanner.makeMealEntry(mealId, logDate);
+    logInFlightRef.current = true;
+    setIsCompletingLog(true);
 
     try {
       await logMealMutation.mutateAsync({
         entry,
         photoBlob: scanner.preparedPhoto?.blob,
       });
+      // The favorite was saved before any last edits; sync it to what was logged.
+      if (savedFavoriteId) {
+        try {
+          await updateFavoriteFromMeal(user.uid, savedFavoriteId, entry);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.favorites(user.uid) });
+        } catch (favoriteError) {
+          console.warn('Meal logged but favorite update failed:', favoriteError);
+        }
+      }
       scanner.discard();
       resetFavoriteState();
       setHasUnsavedWork(false);
@@ -172,13 +195,15 @@ function ScanPageContent() {
       } else {
         window.location.replace('/dashboard');
       }
-      return;
     } catch (error) {
       scanner.setLogError(
         error instanceof MealDateOutOfRangeError
           ? copy('scanner.error.invalidLogDate')
           : copy('scanner.error.logFailed'),
       );
+    } finally {
+      logInFlightRef.current = false;
+      setIsCompletingLog(false);
     }
   };
 
@@ -186,14 +211,19 @@ function ScanPageContent() {
 
   return (
     <div className={cn(layout.pageShell, 'py-6', layout.content.bottomPadding)}>
-      <header className="sticky top-0 z-20 -mx-4 -mt-3 mb-3 bg-cs-background px-4 pb-3 pt-[calc(0.75rem+var(--safe-area-top))]">
+      <header className="sticky top-0 z-20 -mx-4 -mt-[calc(0.75rem+var(--safe-area-top))] mb-3 bg-cs-background px-4 pb-3 pt-[calc(0.75rem+var(--safe-area-top))]">
         <div className="flex items-center justify-between">
           <h1 className={`${typography.csCardTitle} text-2xl`}>{copy('scanner.title')}</h1>
           <div className="flex items-center gap-2">
             {scanner.phase === 'results' && (
               <Button
                 size="sm"
-                disabled={!scanner.canLog || logMealMutation.isPending}
+                disabled={
+                  !scanner.canLog ||
+                  logMealMutation.isPending ||
+                  isCompletingLog ||
+                  saveFavoriteMutation.isPending
+                }
                 onClick={handleLog}
               >
                 {logMealMutation.isPending
@@ -207,6 +237,7 @@ function ScanPageContent() {
                 variant="outline"
                 size="sm"
                 onClick={handleDiscard}
+                disabled={logMealMutation.isPending || isCompletingLog}
                 className="border-cs-danger/40 text-cs-danger-text hover:bg-cs-danger/10 hover:text-cs-danger-text"
               >
                 {copy('scanner.discard')}

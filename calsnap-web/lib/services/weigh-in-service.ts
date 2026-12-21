@@ -90,6 +90,9 @@ function validateWeighInInput(newWeightKg: number, date: Date, now: Date = new D
 
   const normalizedDate = startOfLocalDay(date);
   const todayStart = startOfLocalDay(now);
+  if (normalizedDate < todayStart) {
+    throw new WeighInValidationError(copy('progress.validation.pastDate'));
+  }
   if (normalizedDate > todayStart) {
     throw new WeighInValidationError(copy('progress.validation.futureDate'));
   }

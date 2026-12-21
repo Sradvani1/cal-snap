@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9"
   },
   "scripts": {
     "dev": "next dev --webpack",
@@ -11,8 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/unit",
-    "test:watch": "vitest tests/unit",
+    "test": "vitest run tests/unit tests/components",
+    "test:watch": "vitest tests/unit tests/components",
     "test:integration": "firebase emulators:exec --only firestore,auth,storage --project demo-calsnap 'vitest run tests/integration'",
     "emulators": "firebase emulators:start --project demo-calsnap",
     "generate:pwa-assets": "node scripts/generate-pwa-assets.mjs"
@@ -41,12 +41,15 @@
     "@firebase/rules-unit-testing": "^5.0.1",
     "@serwist/next": "^9.2.1",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
     "firebase-tools": "^14.17.0",
+    "jsdom": "^26.1.0",
     "serwist": "^9.2.1",
     "sharp": "^0.34.5",
     "tailwindcss": "^4",

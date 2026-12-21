@@ -52,6 +52,10 @@ describe('unit-formatters height', () => {
     expect(feet).toBe(6);
     expect(inches).toBe(2);
   });
+
+  it('carries rounded inches into the next foot', () => {
+    expect(cmToFeetInches(182)).toEqual({ feet: 6, inches: 0 });
+  });
 });
 
 describe('unit-formatters normalization', () => {

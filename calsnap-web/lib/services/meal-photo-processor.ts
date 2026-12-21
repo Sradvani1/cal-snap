@@ -73,8 +73,15 @@ export function selectFirstUnderByteCap(
   return candidates.find((c) => c.byteCount <= AppConstants.MealPhoto.hardMaxBytes) ?? null;
 }
 
+export function supportsOffscreenCanvasToBlob(): boolean {
+  return (
+    typeof OffscreenCanvas !== 'undefined' &&
+    typeof OffscreenCanvas.prototype.convertToBlob === 'function'
+  );
+}
+
 function createCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
-  if (typeof OffscreenCanvas !== 'undefined') {
+  if (supportsOffscreenCanvasToBlob()) {
     return new OffscreenCanvas(width, height);
   }
   const canvas = document.createElement('canvas');
@@ -87,7 +94,7 @@ async function canvasToJpegBlob(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   quality: number,
 ): Promise<Blob | null> {
-  if (canvas instanceof OffscreenCanvas) {
+  if ('convertToBlob' in canvas) {
     return canvas.convertToBlob({ type: 'image/jpeg', quality });
   }
   return new Promise((resolve) => {
@@ -102,7 +109,10 @@ async function encodeBitmap(
 ): Promise<PreparedMealImage | null> {
   const { width, height } = scaledDimensions(bitmap.width, bitmap.height, maxLongEdge);
   const canvas = createCanvas(width, height);
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d') as
+    | CanvasRenderingContext2D
+    | OffscreenCanvasRenderingContext2D
+    | null;
   if (!context) {
     return null;
   }

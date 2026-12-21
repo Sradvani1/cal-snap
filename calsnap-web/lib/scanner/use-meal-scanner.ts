@@ -58,7 +58,6 @@ export function useMealScanner({
   const [scannerError, setScannerError] = useState<ScannerErrorKind | null>(null);
   const [estimationNotes, setEstimationNotes] = useState<string | null>(null);
   const [logError, setLogError] = useState<string | null>(null);
-  const [externalPreviewUrl, setExternalPreviewUrl] = useState(false);
   const originalItemWeightsRef = useRef<Map<string, number>>(new Map());
   const previewUrlRef = useRef<string | null>(null);
   const analyzeGenerationRef = useRef(createAnalyzeGenerationGuard());
@@ -79,12 +78,11 @@ export function useMealScanner({
   }, []);
 
   const revokePreviewUrl = useCallback(() => {
-    if (previewUrlRef.current && !externalPreviewUrl) {
+    if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
     }
     previewUrlRef.current = null;
-    setExternalPreviewUrl(false);
-  }, [externalPreviewUrl]);
+  }, []);
 
   const totals = useMemo(() => sumEditableItems(editableItems), [editableItems]);
 

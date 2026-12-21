@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PrimaryButton, SecondaryButton } from '@/components/design/PrimaryButton';
 import { copy } from '@/lib/copy';
 import { typography } from '@/lib/design/typography';
@@ -23,7 +23,9 @@ function detectIosUserAgent(): boolean {
   if (typeof window === 'undefined') {
     return false;
   }
-  return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  const isIpadOsDesktopMode =
+    window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+  return /iphone|ipad|ipod/i.test(window.navigator.userAgent) || isIpadOsDesktopMode;
 }
 
 interface InstallPromptBannerPanelProps {
@@ -92,24 +94,32 @@ export function InstallPromptBanner({ uid }: InstallPromptBannerProps) {
   );
   const eligible = storedEligible && !dismissed;
   const isIos = detectIosUserAgent();
+  const eligibleRef = useRef(eligible);
 
   useEffect(() => {
-    if (!eligible) {
-      return;
-    }
+    eligibleRef.current = eligible;
+  }, [eligible]);
 
+  useEffect(() => {
+    // Listen from mount: beforeinstallprompt can fire before the profile (and
+    // therefore eligibility) has loaded.
     const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      if (isBeforeInstallPromptEvent(event)) {
-        setDeferredPrompt(event);
+      if (!isBeforeInstallPromptEvent(event)) {
+        return;
       }
+      // Only suppress the browser's own install UI while our banner shows;
+      // otherwise a dismissed banner would hide installation forever.
+      if (eligibleRef.current) {
+        event.preventDefault();
+      }
+      setDeferredPrompt(event);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
-  }, [eligible]);
+  }, []);
 
   if (!eligible) {
     return null;
@@ -125,8 +135,14 @@ export function InstallPromptBanner({ uid }: InstallPromptBannerProps) {
     if (!deferredPrompt) {
       return;
     }
-    await deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
+    try {
+      await deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+    } catch {
+      // The browser may have already consumed the prompt; stop offering it.
+      setDeferredPrompt(null);
+      return;
+    }
     dismissPwaInstall(uid);
     suppressInstallBanner(uid);
     setDismissed(true);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { PrimaryButton } from '@/components/design/PrimaryButton';
+import { AppConstants } from '@/lib/constants';
 import { copy } from '@/lib/copy';
 import { formFieldInputClassName } from '@/lib/design/form-field';
 import { useKeyboardInset } from '@/lib/hooks/use-keyboard-inset';
@@ -55,6 +56,7 @@ export function ScanDescriptionFullScreen({
           ref={textareaRef}
           autoFocus
           value={text}
+          maxLength={AppConstants.Gemini.maxDescriptionChars}
           onChange={(e) => setText(e.target.value)}
           placeholder={copy('scanner.capture.descriptionPlaceholder')}
           className={cn(formFieldInputClassName, 'min-h-32 resize-none')}

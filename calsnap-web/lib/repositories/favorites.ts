@@ -20,6 +20,7 @@ import {
   favoriteEntryToDoc,
   favoriteDocToEntry,
 } from '@/lib/models/favorite-meal-doc';
+import { foodItemToDoc } from '@/lib/models/food-item-doc';
 import type { FavoriteMeal } from '@/lib/models/favorite-meal';
 import { mapValidFirestoreDocs } from '@/lib/models/validate-doc';
 
@@ -61,11 +62,16 @@ export async function logFavorite(
   });
 }
 
+export interface SaveFavoriteResult {
+  id: string;
+  created: boolean;
+}
+
 export async function saveFavorite(
   uid: string,
   meal: MealEntry,
   db: Firestore = getFirestoreDb(),
-): Promise<string> {
+): Promise<SaveFavoriteResult> {
   const favoritesRef = collection(db, 'users', uid, 'favorites');
 
   // Dedupe by identity: if this meal was logged from an existing favorite,
@@ -73,7 +79,7 @@ export async function saveFavorite(
   if (meal.sourceFavoriteId) {
     const sourceSnap = await getDoc(doc(favoritesRef, meal.sourceFavoriteId));
     if (sourceSnap.exists()) {
-      return sourceSnap.id;
+      return { id: sourceSnap.id, created: false };
     }
   }
 
@@ -82,10 +88,11 @@ export async function saveFavorite(
     query(favoritesRef, where('originalMealId', '==', meal.id), limit(1)),
   );
   if (!existingSnap.empty) {
-    return existingSnap.docs[0].id;
+    return { id: existingSnap.docs[0].id, created: false };
   }
 
-  const id = crypto.randomUUID();
+  // Deterministic ID: concurrent saves for the same meal converge on one doc.
+  const id = meal.id;
   const now = new Date();
   const entry: FavoriteMeal = {
     id,
@@ -106,7 +113,26 @@ export async function saveFavorite(
   };
   const docRef = doc(db, 'users', uid, 'favorites', id);
   await setDoc(docRef, favoriteEntryToDoc(entry));
-  return id;
+  return { id, created: true };
+}
+
+/** Keeps a favorite in sync with the final content of the meal logged from it. */
+export async function updateFavoriteFromMeal(
+  uid: string,
+  favoriteId: string,
+  meal: MealEntry,
+  db: Firestore = getFirestoreDb(),
+): Promise<void> {
+  await updateDoc(doc(db, 'users', uid, 'favorites', favoriteId), {
+    mealType: meal.mealType,
+    totalCalories: meal.totalCalories,
+    totalProteinG: meal.totalProteinG,
+    totalCarbsG: meal.totalCarbsG,
+    totalFatG: meal.totalFatG,
+    totalFiberG: meal.totalFiberG,
+    items: meal.items.map(foodItemToDoc),
+    updatedAt: Timestamp.fromDate(new Date()),
+  });
 }
 
 export async function updateFavoriteName(

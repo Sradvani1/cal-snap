@@ -3,6 +3,8 @@ export const AppConstants = {
     model: 'gemini-3.7-flash',
     maxTokens: 4096,
     confidenceThreshold: 0.6,
+    /** Upper bound on free-text meal descriptions sent to the model. */
+    maxDescriptionChars: 1000,
   },
   Nutrition: {
     carbsCalPerGram: 4.0,

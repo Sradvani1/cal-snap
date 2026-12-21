@@ -132,6 +132,7 @@ function WeighInSheetForm({
         <span className={cn(typography.csCaption, 'mb-1 block')}>{copy('common.label.date')}</span>
         <input
           type="date"
+          min={form.minDateInput}
           max={form.maxDateInput}
           value={form.selectedDate}
           onChange={(event) => form.setDateInputValue(event.target.value)}

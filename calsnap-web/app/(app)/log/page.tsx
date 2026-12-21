@@ -27,8 +27,9 @@ import type { MealType } from '@/lib/models/meal-type';
 import type { MealEntry } from '@/lib/models/meal-entry';
 import type { FavoriteMeal } from '@/lib/models/favorite-meal';
 import { filterFavoriteMeals } from '@/lib/favorites/filter-favorites';
-import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
+import { findFavoriteLink, findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
 import { useDeleteFavorite } from '@/lib/queries/use-delete-favorite';
+import { useClearFavoriteLink } from '@/lib/queries/use-clear-favorite-link';
 import { useDeleteMeal } from '@/lib/queries/use-delete-meal';
 import { useFavorites } from '@/lib/queries/use-favorites';
 import { useMealHistory } from '@/lib/queries/use-meal-history';
@@ -116,6 +117,7 @@ function LogPageContent() {
   const favoritesQuery = useFavorites(user?.uid);
   const saveFavoriteMutation = useSaveFavorite(user?.uid);
   const deleteFavoriteMutation = useDeleteFavorite(user?.uid);
+  const clearFavoriteLinkMutation = useClearFavoriteLink(user?.uid);
   const deleteMealMutation = useDeleteMeal(user?.uid);
 
   // Sheet state
@@ -239,13 +241,16 @@ function LogPageContent() {
       !user ||
       !sheetData ||
       saveFavoriteMutation.isPending ||
-      deleteFavoriteMutation.isPending
+      deleteFavoriteMutation.isPending ||
+      clearFavoriteLinkMutation.isPending
     ) return false;
     setSheetError(null);
     try {
-      const existingFav = findLinkedFavorite(favoritesQuery.data, sheetData.meal);
-      if (existingFav) {
-        await deleteFavoriteMutation.mutateAsync(existingFav.id);
+      const link = findFavoriteLink(favoritesQuery.data, sheetData.meal);
+      if (link?.kind === 'origin') {
+        await deleteFavoriteMutation.mutateAsync(link.favorite.id);
+      } else if (link?.kind === 'source') {
+        await clearFavoriteLinkMutation.mutateAsync(sheetData.meal.id);
       } else {
         const favEntry: MealEntry = {
           ...sheetData.meal,
@@ -260,7 +265,7 @@ function LogPageContent() {
       setSheetError(copy('mealLog.favorites.errorSave'));
       return false;
     }
-  }, [user, sheetData, saveFavoriteMutation, deleteFavoriteMutation, favoritesQuery.data, queryClient]);
+  }, [user, sheetData, saveFavoriteMutation, deleteFavoriteMutation, clearFavoriteLinkMutation, favoritesQuery.data, queryClient]);
 
   const handleSheetDeleteMeal = useCallback((meal: MealEntry) => {
     if (!user) return;

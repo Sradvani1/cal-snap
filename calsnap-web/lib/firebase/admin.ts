@@ -15,10 +15,22 @@ function configureEmulatorEnv(): void {
 }
 
 function getAdminProjectId(): string {
-  return (
+  const configured =
     process.env.FIREBASE_ADMIN_PROJECT_ID ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-    'demo-calsnap'
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (configured) {
+    return configured;
+  }
+  // Emulator contexts (including `firebase emulators:exec`) export these hosts.
+  const isEmulatorContext =
+    shouldUseFirebaseEmulator() ||
+    Boolean(process.env.FIRESTORE_EMULATOR_HOST) ||
+    Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST);
+  if (isEmulatorContext) {
+    return 'demo-calsnap';
+  }
+  throw new Error(
+    'FIREBASE_ADMIN_PROJECT_ID or NEXT_PUBLIC_FIREBASE_PROJECT_ID must be set when not using the Firebase emulator',
   );
 }
 

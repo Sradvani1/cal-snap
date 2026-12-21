@@ -37,7 +37,7 @@ function SettingsContent({ uid, profileData }: SettingsContentProps) {
   const { signOut } = useAuth();
   const form = useSettingsForm(profileData.profile, profileData.extras);
   const saveMutation = useSaveSettingsProfile(uid);
-  const exportMutation = useExportData(uid, form.draft.name);
+  const exportMutation = useExportData(uid, profileData);
   const deleteMutation = useDeleteAllData(uid);
 
   const [saveError, setSaveError] = useState<string | null>(null);

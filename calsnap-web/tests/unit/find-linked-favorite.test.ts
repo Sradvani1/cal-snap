@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { findLinkedFavorite } from '@/lib/favorites/find-linked-favorite';
+import {
+  findFavoriteLink,
+  findLinkedFavorite,
+} from '@/lib/favorites/find-linked-favorite';
 import type { FavoriteMeal } from '@/lib/models/favorite-meal';
 import type { MealEntry } from '@/lib/models/meal-entry';
 
@@ -64,5 +67,29 @@ describe('findLinkedFavorite', () => {
 
   it('returns undefined for an undefined favorites list', () => {
     expect(findLinkedFavorite(undefined, meal())).toBeUndefined();
+  });
+});
+
+describe('findFavoriteLink', () => {
+  const favorites = [favorite('fav-1', 'meal-1'), favorite('fav-2', 'meal-9')];
+
+  it('reports an origin link when the favorite was created from the meal', () => {
+    expect(findFavoriteLink(favorites, meal())).toMatchObject({
+      kind: 'origin',
+      favorite: { id: 'fav-1' },
+    });
+  });
+
+  it('reports a source link when the meal was logged from the favorite', () => {
+    expect(
+      findFavoriteLink(favorites, meal({ id: 'meal-2', sourceFavoriteId: 'fav-1' })),
+    ).toMatchObject({ kind: 'source', favorite: { id: 'fav-1' } });
+  });
+
+  it('prefers the origin link when both links match', () => {
+    const both = [favorite('fav-1', 'meal-1')];
+    expect(
+      findFavoriteLink(both, meal({ sourceFavoriteId: 'fav-1' }))?.kind,
+    ).toBe('origin');
   });
 });

@@ -16,10 +16,15 @@ export function useSaveFavorite(uid: string | undefined) {
       if (!uid) throw notSignedInError();
       return saveFavorite(uid, meal);
     },
-    onSuccess: (favoriteId, meal) => {
+    onSuccess: ({ id, created }, meal) => {
       if (!uid) return;
+      if (!created) {
+        // The favorite already existed (deduped); refresh so star states agree.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.favorites(uid) });
+        return;
+      }
       const favorite: FavoriteMeal = {
-        id: favoriteId,
+        id,
         userId: uid,
         originalMealId: meal.id,
         name: autoFavoriteName(meal.items),
@@ -37,12 +42,9 @@ export function useSaveFavorite(uid: string | undefined) {
       };
       queryClient.setQueryData<FavoriteMeal[]>(
         queryKeys.favorites(uid),
-        // saveFavorite may return an existing favorite ID when deduped;
-        // don't append a phantom duplicate row in that case.
-        (old) => {
-          if (old?.some((f) => f.id === favoriteId)) return old;
-          return old ? [favorite, ...old] : [favorite];
-        },
+        // Only update a cache that already exists; never fabricate one from
+        // partial knowledge of the server state.
+        (old) => (!old || old.some((f) => f.id === id) ? old : [favorite, ...old]),
       );
     },
   });

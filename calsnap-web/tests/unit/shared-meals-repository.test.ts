@@ -77,10 +77,16 @@ describe('addSharedMealToLog', () => {
       {} as never,
     );
 
-    expect(result).toEqual({ mealId: 'shared-share-1', created: true });
+    expect(result).toMatchObject({ mealId: 'shared-share-1', created: true });
+    expect(result.loggedAt).toBeInstanceOf(Date);
     expect(mocks.getBlob).not.toHaveBeenCalled();
     expect(mocks.createMeal).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'shared-share-1', userId: 'bob', photoStoragePath: undefined }),
+      expect.objectContaining({
+        id: 'shared-share-1',
+        userId: 'bob',
+        timestamp: result.loggedAt,
+        photoStoragePath: undefined,
+      }),
       expect.anything(),
     );
   });

@@ -115,7 +115,7 @@ describe('weigh-in Firestore batch save', () => {
         profile,
         profileExtras: extras,
         newWeightKg: 78,
-        date: new Date('2026-06-27T12:00:00'),
+        date: new Date(),
       },
       { db },
     );
@@ -124,7 +124,7 @@ describe('weigh-in Firestore batch save', () => {
     const expected = recalculateWeighIn(profile, 78);
     expect(result.updatedProfile.tdee).toBe(expected.tdee);
 
-    const weighInDate = startOfLocalDay(new Date('2026-06-27T12:00:00'));
+    const weighInDate = startOfLocalDay(new Date());
     const expectedGoalDate = computeGoalTargetDate({
       currentWeightKg: 78,
       goalWeightKg: profile.goalWeightKg,

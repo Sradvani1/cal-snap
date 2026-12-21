@@ -73,10 +73,9 @@ export function normalizeHeightCm(cm: number): number {
 }
 
 export function cmToFeetInches(cm: number): { feet: number; inches: number } {
-  const totalInches = cm / CM_PER_INCH;
+  const totalInches = Math.round(cm / CM_PER_INCH);
   const feet = Math.floor(totalInches / 12);
-  const inches = Math.round(totalInches) - feet * 12;
-  return { feet, inches: Math.max(0, Math.min(inches, 11)) };
+  return { feet, inches: totalInches - feet * 12 };
 }
 
 export function feetInchesToCm(feet: number, inches: number): number {

@@ -84,7 +84,7 @@ export function DateNavBar({ date, onDateChange }: DateNavBarProps) {
       <div className="flex items-center gap-1">
         <button
           type="button"
-          aria-label="Previous day"
+          aria-label={copy('mealLog.dateNav.previousDay')}
           onClick={() => onDateChange(prevDay(date))}
           className={cn(
             'flex h-10 w-10 items-center justify-center rounded-lg text-cs-foreground',
@@ -108,7 +108,7 @@ export function DateNavBar({ date, onDateChange }: DateNavBarProps) {
 
         <button
           type="button"
-          aria-label="Next day"
+          aria-label={copy('mealLog.dateNav.nextDay')}
           disabled={atMax}
           onClick={() => onDateChange(nextDay(date))}
           className={cn(

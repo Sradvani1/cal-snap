@@ -75,6 +75,16 @@ describe('autoFavoriteName', () => {
     expect(autoFavoriteName(items)).toBe('Chicken, Rice, Broccoli & 1 more');
   });
 
+  it('ignores empty names when counting extras', () => {
+    const items = [
+      makeFoodItem('Chicken'),
+      makeFoodItem('Rice'),
+      makeFoodItem('Broccoli'),
+      makeFoodItem(''),
+    ];
+    expect(autoFavoriteName(items)).toBe('Chicken, Rice, Broccoli');
+  });
+
   it('truncates at 40 characters', () => {
     const items = [
       makeFoodItem('Super Long Breakfast Item Name'),

@@ -17,14 +17,22 @@ vi.mock('@/lib/gemini/analyze-meal', () => ({
   },
 }));
 
+vi.mock('@/lib/api/analyze-quota', () => ({
+  consumeAnalyzeQuota: vi.fn(),
+  AnalyzeQuotaExceededError: class AnalyzeQuotaExceededError extends Error {},
+}));
+
 import { verifyBearerToken } from '@/lib/auth/verify-bearer-token';
 import { analyzeMealImage, GeminiAnalysisError } from '@/lib/gemini/analyze-meal';
+import { AnalyzeQuotaExceededError, consumeAnalyzeQuota } from '@/lib/api/analyze-quota';
+import { AppConstants } from '@/lib/constants';
 import { copy } from '@/lib/copy';
 import { ApiErrorCode } from '@/lib/api/error-codes';
 import { POST } from '@/app/api/analyze-meal/route';
 
 const mockedVerify = vi.mocked(verifyBearerToken);
 const mockedAnalyze = vi.mocked(analyzeMealImage);
+const mockedConsumeQuota = vi.mocked(consumeAnalyzeQuota);
 
 function makeRequest(options: {
   bearerToken?: string;
@@ -54,6 +62,7 @@ describe('POST /api/analyze-meal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.GEMINI_API_KEY = 'test-key';
+    mockedConsumeQuota.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -220,5 +229,83 @@ describe('POST /api/analyze-meal', () => {
     const body = (await response.json()) as { error: string; code: string };
     expect(body.error).toBe(copy('api.analyze.parseFailed'));
     expect(body.code).toBe(ApiErrorCode.AnalysisParseFailed);
+  });
+
+  it('returns 429 when the daily analysis quota is exhausted', async () => {
+    mockedVerify.mockResolvedValue({ uid: 'user-1' });
+    mockedConsumeQuota.mockRejectedValue(new AnalyzeQuotaExceededError());
+
+    const response = await POST(makeRequest({ formData: makeFormDataWithImage() }));
+
+    expect(response.status).toBe(429);
+    const body = (await response.json()) as { error: string; code: string };
+    expect(body.error).toBe(copy('api.analyze.rateLimited'));
+    expect(body.code).toBe(ApiErrorCode.RateLimited);
+    expect(mockedAnalyze).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when the quota check itself fails', async () => {
+    mockedVerify.mockResolvedValue({ uid: 'user-1' });
+    mockedConsumeQuota.mockRejectedValue(new Error('firestore unavailable'));
+
+    const response = await POST(makeRequest({ formData: makeFormDataWithImage() }));
+
+    expect(response.status).toBe(503);
+    expect(mockedAnalyze).not.toHaveBeenCalled();
+  });
+
+  it('rejects descriptions over the length cap before spending quota', async () => {
+    mockedVerify.mockResolvedValue({ uid: 'user-1' });
+    const formData = new FormData();
+    formData.set('description', 'x'.repeat(AppConstants.Gemini.maxDescriptionChars + 1));
+
+    const response = await POST(makeRequest({ formData }));
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { code: string };
+    expect(body.code).toBe(ApiErrorCode.DescriptionTooLong);
+    expect(mockedConsumeQuota).not.toHaveBeenCalled();
+    expect(mockedAnalyze).not.toHaveBeenCalled();
+  });
+
+  it('forwards octet-stream images to Gemini as JPEG', async () => {
+    mockedVerify.mockResolvedValue({ uid: 'user-1' });
+    mockedAnalyze.mockResolvedValue({
+      items: [
+        {
+          name: 'Soup',
+          estimatedWeightG: 250,
+          calories: 180,
+          proteinG: 6,
+          carbsG: 20,
+          fatG: 8,
+          saturatedFatG: 2,
+          unsaturatedFatG: 6,
+          fiberG: 3,
+          confidence: 0.8,
+        },
+      ],
+      mealTotal: {
+        calories: 180,
+        proteinG: 6,
+        carbsG: 20,
+        fatG: 8,
+        saturatedFatG: 2,
+        unsaturatedFatG: 6,
+        fiberG: 3,
+      },
+      flaggedItems: [],
+      estimationNotes: 'ok',
+    });
+
+    const formData = new FormData();
+    formData.set('image', new Blob([new Uint8Array(100)], { type: 'application/octet-stream' }), 'photo.jpg');
+
+    const response = await POST(makeRequest({ formData }));
+
+    expect(response.status).toBe(200);
+    expect(mockedAnalyze).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: 'image/jpeg' }),
+    );
   });
 });

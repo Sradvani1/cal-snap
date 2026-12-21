@@ -29,17 +29,23 @@ export function useAddSharedMeal(uid: string | undefined) {
       }
       return addSharedMealToLog(uid, shareId, entry);
     },
-    onSuccess: ({ mealId, created }, { shareId, entry }) => {
+    onSuccess: ({ mealId, created, loggedAt }, { shareId, entry }) => {
       if (!uid) {
         return;
       }
-      const dayKey = localDayKey(entry.timestamp);
       void queryClient.invalidateQueries({ queryKey: queryKeys.sharedMeal(uid, shareId) });
-      if (!created) {
+      if (!created || !loggedAt) {
         return;
       }
 
-      const logged: MealEntry = { ...entry, id: mealId, userId: uid, photoStoragePath: undefined };
+      const dayKey = localDayKey(loggedAt);
+      const logged: MealEntry = {
+        ...entry,
+        id: mealId,
+        userId: uid,
+        timestamp: loggedAt,
+        photoStoragePath: undefined,
+      };
       const cached: FetchedMeal = { entry: logged, createdAt: Timestamp.now() };
       queryClient.setQueryData<FetchedMeal>(queryKeys.meal(uid, mealId), cached);
       invalidateMealQueries(queryClient, uid, dayKey);

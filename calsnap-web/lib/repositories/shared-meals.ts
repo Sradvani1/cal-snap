@@ -209,6 +209,8 @@ export async function fetchSharedMeal(
 export interface AddedSharedMeal {
   mealId: string;
   created: boolean;
+  /** Timestamp of the logged copy (only set when a new copy was created). */
+  loggedAt?: Date;
 }
 
 /** Saves the shared meal to the recipient's log without its photo. */
@@ -224,8 +226,13 @@ export async function addSharedMealToLog(
     return { mealId, created: false };
   }
 
-  await createMeal({ ...entry, id: mealId, userId: uid, photoStoragePath: undefined }, db);
-  return { mealId, created: true };
+  // The copy belongs to the recipient's current day, not the sharer's date.
+  const loggedAt = new Date();
+  await createMeal(
+    { ...entry, id: mealId, userId: uid, timestamp: loggedAt, photoStoragePath: undefined },
+    db,
+  );
+  return { mealId, created: true, loggedAt };
 }
 
 /** Copies the shared photo into the recipient's storage and attaches it to her meal. */

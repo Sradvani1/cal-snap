@@ -249,7 +249,11 @@ export function MealQuickLookSheet({
                   'text-lg transition-colors disabled:opacity-50',
                   faveClicked ? 'text-cs-warning' : 'text-cs-muted hover:text-cs-warning',
                 )}
-                aria-label={faveClicked ? 'Remove from favorites' : 'Add to favorites'}
+                aria-label={
+                  faveClicked
+                    ? copy('mealLog.actions.removeFromFavorites')
+                    : copy('mealLog.actions.addToFavorites')
+                }
               >
                 {isFavoritePending ? '⋯' : faveClicked ? '★' : '☆'}
               </button>

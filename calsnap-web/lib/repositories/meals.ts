@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   deleteDoc,
+  deleteField,
   getDoc,
   getDocs,
   orderBy,
@@ -178,6 +179,17 @@ export async function setMealPhotoPath(
 ): Promise<void> {
   await updateDoc(doc(db, 'users', uid, 'meals', mealId), {
     photoStoragePath: path,
+  });
+}
+
+/** Removes the link to the favorite this meal was logged from. */
+export async function clearMealSourceFavoriteId(
+  uid: string,
+  mealId: string,
+  db: Firestore = getFirestoreDb(),
+): Promise<void> {
+  await updateDoc(doc(db, 'users', uid, 'meals', mealId), {
+    sourceFavoriteId: deleteField(),
   });
 }
 
