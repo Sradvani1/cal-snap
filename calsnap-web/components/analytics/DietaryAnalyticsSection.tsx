@@ -9,8 +9,6 @@ import type { AnalyticsTimeframePreset } from '@/lib/analytics/analytics-types';
 import type { AnalyticsSnapshot } from '@/lib/analytics/build-analytics-snapshot';
 import { AnalyticsTimeframePicker } from '@/components/analytics/AnalyticsTimeframePicker';
 import { copy } from '@/lib/copy';
-import { typography } from '@/lib/design/typography';
-import { cn } from '@/lib/utils/cn';
 
 const CalorieAdherenceSection = dynamic(
   () =>
@@ -53,10 +51,6 @@ export function DietaryAnalyticsSection({
 }: DietaryAnalyticsSectionProps) {
   return (
     <div id="dietary" className="mt-10 flex scroll-mt-4 flex-col gap-6">
-      <h2 className={cn(typography.csCardTitle, 'text-xl')}>
-        {copy('analytics.title')}
-      </h2>
-
       <AnalyticsTimeframePicker
         selectedPreset={timeframePreset}
         onPresetChange={onTimeframePresetChange}

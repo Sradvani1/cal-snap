@@ -1,5 +1,4 @@
 export const analyticsCopy = {
-  'analytics.title': 'Analytics',
   'analytics.timeframe.7d': '7D',
   'analytics.timeframe.30d': '30D',
   'analytics.timeframe.90d': '90D',
