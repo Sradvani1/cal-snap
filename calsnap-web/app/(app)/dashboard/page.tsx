@@ -184,7 +184,7 @@ function DashboardContent({ uid }: { uid: string | undefined }) {
           segments={dashboard.ringSegments}
           target={dashboard.target}
           consumed={dashboard.consumedCalories}
-          onClick={() => router.push('/analytics')}
+          onClick={() => router.push('/progress#dietary')}
         />
 
         <MacroBarCard

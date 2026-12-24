@@ -5,6 +5,7 @@ import {
   compareWeighInsByRecency,
   currentWeightKg,
   deriveProgressStats,
+  formatWeightChange,
   lostSoFarKg,
   progressFraction,
   selectPlateauWeighIns,
@@ -42,6 +43,14 @@ describe('progress-stats', () => {
       { id: '2', userId, date: new Date('2026-06-20'), weightKg: 78 },
     ];
     expect(currentWeightKg(weighIns, 80)).toBe(78);
+  });
+
+  it('formatWeightChange signs deltas and drops the sign when it rounds to zero', () => {
+    expect(formatWeightChange(-0.4, false)).toBe('-0.4 kg');
+    expect(formatWeightChange(0.5, false)).toBe('+0.5 kg');
+    expect(formatWeightChange(0, false)).toBe('0.0 kg');
+    expect(formatWeightChange(0.01, false)).toBe('0.0 kg');
+    expect(formatWeightChange(-0.2, true)).toBe('-0.4 lbs');
   });
 
   it('lostSoFarKg and toGoalKg are non-negative', () => {

@@ -9,7 +9,6 @@ const pageEvents: Record<string, UsageEventName> = {
   '/log': UsageEvent.LogViewed,
   '/scan': UsageEvent.ScanViewed,
   '/progress': UsageEvent.ProgressViewed,
-  '/analytics': UsageEvent.AnalyticsViewed,
   '/settings': UsageEvent.SettingsViewed,
 };
 

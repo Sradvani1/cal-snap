@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { InlineErrorMessage } from '@/components/design/InlineErrorMessage';
 import { PrimaryButton } from '@/components/design/PrimaryButton';
@@ -15,9 +16,9 @@ import {
   WeightProgressStatsGridSkeleton,
 } from '@/components/progress/WeightProgressStatsGrid';
 import {
-  WeighInHistoryList,
-  WeighInHistoryListSkeleton,
-} from '@/components/progress/WeighInHistoryList';
+  RecentWeighInsStrip,
+  RecentWeighInsStripSkeleton,
+} from '@/components/progress/RecentWeighInsStrip';
 import { copy } from '@/lib/copy';
 import { typography } from '@/lib/design/typography';
 import { useProgress } from '@/lib/queries/use-progress';
@@ -40,12 +41,21 @@ interface WeightProgressViewProps {
   uid: string;
   onLogWeighIn: () => void;
   presentation?: 'full' | 'embedded';
+  /** Inclusive start of the chart window; stats always use all weigh-ins. */
+  chartWindowStart?: Date;
+  /** Exclusive end for actual weigh-ins — start of the day after the window end. */
+  chartWindowEnd?: Date;
+  /** Rendered between the progress bar and the chart (shared timeframe picker). */
+  timeframePicker?: ReactNode;
 }
 
 export function WeightProgressView({
   uid,
   onLogWeighIn,
   presentation = 'full',
+  chartWindowStart,
+  chartWindowEnd,
+  timeframePicker,
 }: WeightProgressViewProps) {
   const progress = useProgress(uid);
 
@@ -56,7 +66,7 @@ export function WeightProgressView({
         <WeightProgressBarSkeleton />
         <WeightProgressChartSkeleton />
         <WeightProgressStatsGridSkeleton />
-        <WeighInHistoryListSkeleton />
+        <RecentWeighInsStripSkeleton />
       </div>
     );
   }
@@ -67,11 +77,37 @@ export function WeightProgressView({
     !progress.profile ||
     !progress.stats
   ) {
-    return <InlineErrorMessage message={copy('progress.error.loadFailed')} />;
+    return (
+      <div className="flex flex-col gap-6">
+        {timeframePicker}
+        <InlineErrorMessage message={copy('progress.error.loadFailed')} />
+      </div>
+    );
   }
 
   const { profile, stats, useLbs } = progress;
   const isEmbedded = presentation === 'embedded';
+
+  const windowStartMs = chartWindowStart?.getTime();
+  const windowEndMs = chartWindowEnd?.getTime();
+  const chartWeighIns = stats.chartWeighInsAscending.filter((entry) => {
+    const time = entry.date.getTime();
+    return (
+      (windowStartMs === undefined || time >= windowStartMs) &&
+      (windowEndMs === undefined || time < windowEndMs)
+    );
+  });
+  const chartProjectionPoints =
+    windowStartMs === undefined
+      ? stats.projectionPoints
+      : stats.projectionPoints.filter((point) => point.date.getTime() >= windowStartMs);
+  const hasWeighInsOutsideWindow =
+    stats.chartWeighInsAscending.length > 0 && chartWeighIns.length === 0;
+  const firstPointBaselineKg =
+    windowStartMs === undefined
+      ? undefined
+      : [...stats.chartWeighInsAscending].reverse().find((entry) => entry.date.getTime() < windowStartMs)
+          ?.weightKg;
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,14 +136,18 @@ export function WeightProgressView({
         ariaValueText={progress.progressAriaValue}
       />
 
+      {timeframePicker}
+
       <WeightProgressChart
-        weighIns={stats.chartWeighInsAscending}
-        projectionPoints={stats.projectionPoints}
+        weighIns={chartWeighIns}
+        projectionPoints={chartProjectionPoints}
         startingWeightKg={profile.startingWeightKg}
         goalWeightKg={profile.goalWeightKg}
         useLbs={useLbs}
         ariaLabel={progress.chartAriaLabel}
         onLogWeighIn={onLogWeighIn}
+        hasWeighInsOutsideWindow={hasWeighInsOutsideWindow}
+        firstPointBaselineKg={firstPointBaselineKg}
       />
 
       <WeightProgressStatsGrid
@@ -117,14 +157,12 @@ export function WeightProgressView({
         projectedDateLabel={progress.formatEstimatedGoalDate()}
       />
 
-      <section>
-        <h2 className={`${typography.csCardTitle} mb-3`}>{copy('progress.history.title')}</h2>
-        <WeighInHistoryList
-          weighIns={progress.weighIns}
-          useLbs={useLbs}
-          onLogWeighIn={onLogWeighIn}
-        />
-      </section>
+      {progress.weighIns.length > 0 && (
+        <section>
+          <h2 className={`${typography.csCardTitle} mb-3`}>{copy('progress.recent.title')}</h2>
+          <RecentWeighInsStrip weighIns={progress.weighIns} useLbs={useLbs} />
+        </section>
+      )}
     </div>
   );
 }

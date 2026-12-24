@@ -9,6 +9,7 @@ import {
   projectionPoints,
   weeklyLossRateKg,
 } from '@/lib/nutrition/calculator';
+import { formatWeight } from '@/lib/utilities/unit-formatters';
 
 export interface ProgressStats {
   currentWeightKg: number;
@@ -20,6 +21,15 @@ export interface ProgressStats {
   /** Live projection for chart/debug only; UI stat uses stored `profile.goalTargetDate`. */
   projectedGoalDate: Date | null;
   projectionPoints: Array<{ date: Date; weightKg: number }>;
+}
+
+/** Signed display change (e.g. `-0.4 kg`); deltas that round to 0.0 render unsigned. */
+export function formatWeightChange(deltaKg: number, useLbs: boolean): string {
+  const formatted = formatWeight(Math.abs(deltaKg), useLbs);
+  if (formatted.startsWith('0.0')) {
+    return formatted;
+  }
+  return `${deltaKg > 0 ? '+' : '-'}${formatted}`;
 }
 
 /** Newest first: date desc, then createdAt desc, then id desc. */

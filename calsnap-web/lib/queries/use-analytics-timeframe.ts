@@ -9,15 +9,15 @@ import {
 } from '@/lib/analytics/analytics-types';
 
 export function useAnalyticsTimeframe() {
-  const [timeframePreset, setTimeframePreset] = useState<AnalyticsTimeframePreset>('7D');
-  const [selectedRange, setSelectedRange] = useState(() => AnalyticsDateRange.days(7));
-  const [presetBeforeCustom, setPresetBeforeCustom] = useState<AnalyticsTimeframePreset>('7D');
+  const [timeframePreset, setTimeframePreset] = useState<AnalyticsTimeframePreset>('30D');
+  const [selectedRange, setSelectedRange] = useState(() => AnalyticsDateRange.days(30));
+  const [presetBeforeCustom, setPresetBeforeCustom] = useState<AnalyticsTimeframePreset>('30D');
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
 
   const handlePresetChange = useCallback(
     (preset: AnalyticsTimeframePreset) => {
       if (preset === 'custom') {
-        setPresetBeforeCustom(timeframePreset === 'custom' ? '7D' : timeframePreset);
+        setPresetBeforeCustom(timeframePreset === 'custom' ? '30D' : timeframePreset);
         setTimeframePreset('custom');
         setCustomSheetOpen(true);
         return;

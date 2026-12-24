@@ -1,6 +1,5 @@
 export const progressCopy = {
   'progress.title': 'Progress',
-  'progress.link.analytics': 'Dietary analytics →',
   'progress.logWeighIn': 'Log weigh-in',
   'progress.error.loadFailed': 'Could not load your progress.',
   'progress.error.partialLoad': 'Failed to load progress',
@@ -18,7 +17,10 @@ export const progressCopy = {
   'progress.stats.weeklyRateKg': '{{rate}} kg/week',
   'progress.stats.weeklyRateLbs': '{{rate}} lbs/week',
   'progress.chart.empty': 'Track your weight over time',
+  'progress.chart.emptyWindow': 'No weigh-ins in this period',
   'progress.chart.firstWeighIn': 'Log your first weigh-in',
+  'progress.chart.tooltip.projected': 'Projected',
+  'progress.chart.tooltip.deltaFromPrevious': '{{change}} from previous weigh-in',
   'progress.chart.a11y.empty': 'No weigh-ins logged yet',
   'progress.chart.a11y.label': 'Weight progress chart',
   'progress.chart.a11y.summary':
@@ -26,13 +28,8 @@ export const progressCopy = {
   'progress.chart.a11y.directionDown': 'down {{amount}}',
   'progress.chart.a11y.directionUp': 'up {{amount}}',
   'progress.chart.a11y.unchanged': 'unchanged',
-  'progress.history.title': 'History',
   'progress.history.empty': 'No weigh-ins yet',
-  'progress.history.emptyAction': 'Log weigh-in',
-  'progress.history.bmiTdee': 'BMI {{bmi}} · TDEE {{tdee}} kcal',
-  'progress.history.previousPage': 'Previous',
-  'progress.history.nextPage': 'Next',
-  'progress.history.pageIndicator': 'Page {{page}} of {{total}}',
+  'progress.recent.title': 'Recent weigh-ins',
   'progress.weighIn.title': 'Log weigh-in',
   'progress.weighIn.targetAdjust':
     'Your target adjusts from {{prev}} to {{next}} kcal/day (TDEE {{prevTdee}} → {{nextTdee}})',

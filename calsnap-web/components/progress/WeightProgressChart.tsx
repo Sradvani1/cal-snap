@@ -6,6 +6,7 @@ import {
   LineChart,
   ReferenceLine,
   ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -15,8 +16,15 @@ import { copy } from '@/lib/copy';
 import { useChartColors } from '@/lib/design/use-chart-colors';
 import { useReducedMotion } from '@/lib/design/motion';
 import { typography } from '@/lib/design/typography';
-import { compareWeighInsChronological } from '@/lib/progress/progress-stats';
-import { displayWeight, formatDateShort } from '@/lib/utilities/unit-formatters';
+import {
+  compareWeighInsChronological,
+  formatWeightChange,
+} from '@/lib/progress/progress-stats';
+import {
+  displayWeight,
+  formatDateShort,
+  formatWeight,
+} from '@/lib/utilities/unit-formatters';
 import { cn } from '@/lib/utils/cn';
 
 interface WeightProgressChartProps {
@@ -27,6 +35,10 @@ interface WeightProgressChartProps {
   useLbs: boolean;
   ariaLabel: string;
   onLogWeighIn?: () => void;
+  /** True when weigh-ins exist but none fall inside the chart's current window. */
+  hasWeighInsOutsideWindow?: boolean;
+  /** Weight of the last weigh-in before the window, for the first point's delta. */
+  firstPointBaselineKg?: number;
 }
 
 interface ChartPoint {
@@ -35,6 +47,40 @@ interface ChartPoint {
   dateLabel: string;
   actual?: number;
   projected?: number;
+  actualLabel?: string;
+  projectedLabel?: string;
+  deltaLabel?: string;
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: ChartPoint }>;
+}
+
+function ChartTooltip({ active, payload }: ChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+  const point = payload[0].payload;
+  return (
+    <div
+      className="rounded-lg border border-cs-border bg-cs-surface px-3 py-2 text-xs shadow-sm"
+      role="presentation"
+    >
+      <p className="font-semibold text-cs-foreground">{point.dateLabel}</p>
+      {point.actualLabel && (
+        <p className="mt-1 text-cs-muted">
+          {copy('progress.header.current')}: {point.actualLabel}
+        </p>
+      )}
+      {point.deltaLabel && <p className="text-cs-muted">{point.deltaLabel}</p>}
+      {point.projectedLabel && (
+        <p className="mt-1 text-cs-muted">
+          {copy('progress.chart.tooltip.projected')}: {point.projectedLabel}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** Renders axis weight labels cleanly: 70, 70.5, 176.4 (no trailing ".0"). */
@@ -58,9 +104,24 @@ export function WeightProgressChart({
   useLbs,
   ariaLabel,
   onLogWeighIn,
+  hasWeighInsOutsideWindow = false,
+  firstPointBaselineKg,
 }: WeightProgressChartProps) {
   const chartColors = useChartColors();
   const reducedMotion = useReducedMotion();
+
+  if (weighIns.length === 0 && hasWeighInsOutsideWindow) {
+    return (
+      <div
+        className={cn(
+          typography.csCaption,
+          'rounded-2xl border border-cs-border bg-cs-surface p-8 text-center shadow-sm dark:shadow-none',
+        )}
+      >
+        {copy('progress.chart.emptyWindow')}
+      </div>
+    );
+  }
 
   if (weighIns.length === 0) {
     if (onLogWeighIn) {
@@ -88,24 +149,38 @@ export function WeightProgressChart({
   }
 
   const actualSorted = [...weighIns].sort(compareWeighInsChronological);
-  const chartData: ChartPoint[] = actualSorted.map((entry) => ({
-    id: entry.id,
-    dateMs: entry.date.getTime(),
-    dateLabel: formatDateShort(entry.date),
-    actual: displayWeight(entry.weightKg, useLbs),
-  }));
+  const chartData: ChartPoint[] = actualSorted.map((entry, index) => {
+    const previousKg =
+      index > 0 ? actualSorted[index - 1].weightKg : firstPointBaselineKg;
+    return {
+      id: entry.id,
+      dateMs: entry.date.getTime(),
+      dateLabel: formatDateShort(entry.date),
+      actual: displayWeight(entry.weightKg, useLbs),
+      actualLabel: formatWeight(entry.weightKg, useLbs),
+      deltaLabel:
+        previousKg !== undefined
+          ? copy('progress.chart.tooltip.deltaFromPrevious', {
+              change: formatWeightChange(entry.weightKg - previousKg, useLbs),
+            })
+          : undefined,
+    };
+  });
 
   for (const point of projectionPoints) {
     const dateMs = point.date.getTime();
+    const projectedLabel = formatWeight(point.weightKg, useLbs);
     const existing = chartData.find((row) => row.dateMs === dateMs && row.projected === undefined);
     if (existing) {
       existing.projected = displayWeight(point.weightKg, useLbs);
+      existing.projectedLabel = projectedLabel;
     } else {
       chartData.push({
         id: `projection-${dateMs}`,
         dateMs,
         dateLabel: formatProjectionLabel(point.date),
         projected: displayWeight(point.weightKg, useLbs),
+        projectedLabel,
       });
     }
   }
@@ -124,6 +199,7 @@ export function WeightProgressChart({
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" className="stroke-cs-border" />
+          <Tooltip content={<ChartTooltip />} />
           <XAxis
             dataKey="dateLabel"
             tick={{ fontSize: 11, fill: chartColors.muted }}
