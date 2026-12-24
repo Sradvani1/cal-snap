@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { copy } from '@/lib/copy';
-import { formatEstimatedGoalDate } from '@/lib/nutrition/goal-pathway';
 import {
   chartAccessibilitySummary,
   deriveProgressStats,
@@ -10,10 +9,9 @@ import {
 } from '@/lib/progress/progress-stats';
 import { useAllWeighIns } from '@/lib/queries/use-all-weigh-ins';
 import { useProfile } from '@/lib/queries/use-profile';
-import { formatWeight, kgToLbs } from '@/lib/utilities/unit-formatters';
+import { formatWeight } from '@/lib/utilities/unit-formatters';
 
-export function useProgress(uid: string | undefined, referenceDate: Date = new Date()) {
-  const [reference] = useState(() => referenceDate);
+export function useProgress(uid: string | undefined) {
   const profileQuery = useProfile(uid);
   const weighInsQuery = useAllWeighIns(uid);
 
@@ -28,31 +26,10 @@ export function useProgress(uid: string | undefined, referenceDate: Date = new D
     if (!profile) {
       return null;
     }
-    return deriveProgressStats(profile, weighIns, reference);
-  }, [profile, weighIns, reference]);
+    return deriveProgressStats(profile, weighIns);
+  }, [profile, weighIns]);
 
   const formatWeightDisplay = (kg: number) => formatWeight(kg, useLbs);
-
-  const formatWeeklyRate = (): string => {
-    if (stats?.weeklyRateKg == null) {
-      return copy('progress.stats.logMore');
-    }
-    if (useLbs) {
-      return copy('progress.stats.weeklyRateLbs', {
-        rate: kgToLbs(stats.weeklyRateKg).toFixed(1),
-      });
-    }
-    return copy('progress.stats.weeklyRateKg', {
-      rate: stats.weeklyRateKg.toFixed(1),
-    });
-  };
-
-  const formatEstimatedGoalDateLabel = (): string => {
-    if (!profile) {
-      return copy('common.unavailable');
-    }
-    return formatEstimatedGoalDate(profile.goalTargetDate, profile.deficitKcal);
-  };
 
   const chartAriaLabel =
     profile && stats
@@ -87,8 +64,6 @@ export function useProgress(uid: string | undefined, referenceDate: Date = new D
     weighIns,
     stats,
     formatWeightDisplay,
-    formatWeeklyRate,
-    formatEstimatedGoalDate: formatEstimatedGoalDateLabel,
     chartAriaLabel,
     progressAriaValue,
   };

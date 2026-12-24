@@ -11,7 +11,6 @@ import { usePlateauAlert } from '@/lib/queries/use-plateau-alert';
 import { useProfile } from '@/lib/queries/use-profile';
 import { InlineErrorMessage } from '@/components/design/InlineErrorMessage';
 import { AnalyticsCustomRangeSheet } from '@/components/analytics/AnalyticsCustomRangeSheet';
-import { AnalyticsTimeframePicker } from '@/components/analytics/AnalyticsTimeframePicker';
 import { DietaryAnalyticsSection } from '@/components/analytics/DietaryAnalyticsSection';
 import { PlateauAlertSheet } from '@/components/dashboard/PlateauAlertSheet';
 import { WeighInSheet } from '@/components/progress/WeighInSheet';
@@ -40,19 +39,6 @@ function ProgressContent({ uid }: { uid: string | undefined }) {
       referenceDate,
     });
   }, [profile, mealsQuery.data, timeframe.selectedRange, referenceDate]);
-
-  const chartWindowStart = useMemo(
-    () => AnalyticsDateRange.resolvedStart(timeframe.selectedRange, referenceDate),
-    [timeframe.selectedRange, referenceDate],
-  );
-  const chartWindowEnd = useMemo(() => {
-    // Exclusive: start of the day after the window end. Dates are local midnights
-    // but weigh-ins are stored at local noon, so an inclusive midnight end bound
-    // would drop the end date's weigh-in.
-    const end = AnalyticsDateRange.resolvedEnd(timeframe.selectedRange, referenceDate);
-    end.setDate(end.getDate() + 1);
-    return end;
-  }, [timeframe.selectedRange, referenceDate]);
 
   const hasProfile = profile !== undefined;
 
@@ -84,20 +70,14 @@ function ProgressContent({ uid }: { uid: string | undefined }) {
             <WeightProgressView
               uid={uid}
               onLogWeighIn={() => setShowWeighInSheet(true)}
-              chartWindowStart={chartWindowStart}
-              chartWindowEnd={chartWindowEnd}
-              timeframePicker={
-                <AnalyticsTimeframePicker
-                  selectedPreset={timeframe.timeframePreset}
-                  onPresetChange={timeframe.handlePresetChange}
-                />
-              }
             />
             {profile ? (
               <DietaryAnalyticsSection
                 snapshot={snapshot}
                 isLoading={mealsQuery.isLoading && !snapshot}
                 hasLoadError={mealsQuery.isError && !snapshot}
+                timeframePreset={timeframe.timeframePreset}
+                onTimeframePresetChange={timeframe.handlePresetChange}
               />
             ) : null}
           </>

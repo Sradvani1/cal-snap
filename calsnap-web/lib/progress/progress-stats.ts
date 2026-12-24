@@ -3,12 +3,6 @@ import type { WeighIn } from '@/lib/models/weigh-in';
 import { copy } from '@/lib/copy';
 import { AppConstants } from '@/lib/constants';
 import { daysBetween } from '@/lib/dashboard/date-window';
-import {
-  ageFromDateOfBirth,
-  projectedGoalDate,
-  projectionPoints,
-  weeklyLossRateKg,
-} from '@/lib/nutrition/calculator';
 import { formatWeight } from '@/lib/utilities/unit-formatters';
 
 export interface ProgressStats {
@@ -17,10 +11,6 @@ export interface ProgressStats {
   toGoalKg: number;
   progressFraction: number;
   chartWeighInsAscending: WeighIn[];
-  weeklyRateKg: number | null;
-  /** Live projection for chart/debug only; UI stat uses stored `profile.goalTargetDate`. */
-  projectedGoalDate: Date | null;
-  projectionPoints: Array<{ date: Date; weightKg: number }>;
 }
 
 /** Signed display change (e.g. `-0.4 kg`); deltas that round to 0.0 render unsigned. */
@@ -131,24 +121,9 @@ export function compareWeighInsChronological(a: WeighIn, b: WeighIn): number {
 export function deriveProgressStats(
   profile: UserProfile,
   weighIns: WeighIn[],
-  referenceDate: Date = new Date(),
 ): ProgressStats {
   const currentKg = currentWeightKg(weighIns, profile.startingWeightKg);
   const chartWeighInsAscending = [...weighIns].sort(compareWeighInsChronological);
-  const age = ageFromDateOfBirth(profile.dateOfBirth, referenceDate);
-  const weeklyRate = weeklyLossRateKg(chartWeighInsAscending);
-  const projectedDate = projectedGoalDate(
-    currentKg,
-    profile.goalWeightKg,
-    profile.heightCm,
-    age,
-    profile.sex,
-    profile.activityLevel,
-    profile.deficitKcal,
-    referenceDate,
-  );
-  const latestEntry = latestWeighIn(weighIns);
-  const latestWeighInDate = latestEntry?.date ?? referenceDate;
 
   return {
     currentWeightKg: currentKg,
@@ -160,18 +135,6 @@ export function deriveProgressStats(
       currentKg,
     ),
     chartWeighInsAscending,
-    weeklyRateKg: weeklyRate,
-    projectedGoalDate: projectedDate,
-    projectionPoints: projectionPoints(
-      currentKg,
-      profile.goalWeightKg,
-      profile.heightCm,
-      age,
-      profile.sex,
-      profile.activityLevel,
-      profile.deficitKcal,
-      latestWeighInDate,
-    ),
   };
 }
 

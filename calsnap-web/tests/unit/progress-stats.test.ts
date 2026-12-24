@@ -63,21 +63,20 @@ describe('progress-stats', () => {
     expect(progressFraction(80, 72, 76)).toBeLessThanOrEqual(1);
   });
 
-  it('deriveProgressStats bundles chart and projection data', () => {
+  it('deriveProgressStats bundles chart data', () => {
     const profile = makeProfile();
     const userId = 'user-1';
     const weighIns: WeighIn[] = [
       { id: '1', userId, date: new Date('2026-06-01'), weightKg: 80 },
       { id: '2', userId, date: new Date('2026-06-20'), weightKg: 78 },
     ];
-    const stats = deriveProgressStats(profile, weighIns, new Date('2026-06-27'));
+    const stats = deriveProgressStats(profile, weighIns);
 
     expect(stats.currentWeightKg).toBe(78);
     expect(stats.chartWeighInsAscending).toHaveLength(2);
     expect(stats.chartWeighInsAscending[0]?.date.getTime()).toBeLessThan(
       stats.chartWeighInsAscending[1]?.date.getTime() ?? 0,
     );
-    expect(stats.projectionPoints.length).toBeGreaterThan(0);
   });
 
   it('currentWeightKg breaks same-day ties by createdAt', () => {

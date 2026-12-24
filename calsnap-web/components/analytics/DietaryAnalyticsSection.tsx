@@ -5,7 +5,9 @@ import { EmptyStateView } from '@/components/design/EmptyStateView';
 import { ErrorBoundary } from '@/components/design/ErrorBoundary';
 import { InlineErrorMessage } from '@/components/design/InlineErrorMessage';
 import { SectionCardSkeleton } from '@/components/design/SectionCard';
+import type { AnalyticsTimeframePreset } from '@/lib/analytics/analytics-types';
 import type { AnalyticsSnapshot } from '@/lib/analytics/build-analytics-snapshot';
+import { AnalyticsTimeframePicker } from '@/components/analytics/AnalyticsTimeframePicker';
 import { copy } from '@/lib/copy';
 import { typography } from '@/lib/design/typography';
 import { cn } from '@/lib/utils/cn';
@@ -38,18 +40,27 @@ interface DietaryAnalyticsSectionProps {
   snapshot: AnalyticsSnapshot | null;
   isLoading: boolean;
   hasLoadError: boolean;
+  timeframePreset: AnalyticsTimeframePreset;
+  onTimeframePresetChange: (preset: AnalyticsTimeframePreset) => void;
 }
 
 export function DietaryAnalyticsSection({
   snapshot,
   isLoading,
   hasLoadError,
+  timeframePreset,
+  onTimeframePresetChange,
 }: DietaryAnalyticsSectionProps) {
   return (
     <div id="dietary" className="mt-10 flex scroll-mt-4 flex-col gap-6">
       <h2 className={cn(typography.csCardTitle, 'text-xl')}>
         {copy('analytics.title')}
       </h2>
+
+      <AnalyticsTimeframePicker
+        selectedPreset={timeframePreset}
+        onPresetChange={onTimeframePresetChange}
+      />
 
       {hasLoadError && !snapshot && (
         <InlineErrorMessage message={copy('analytics.error.loadFailed')} />
